@@ -104,7 +104,7 @@
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     render(tab);
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     moveLens();
     onScroll();
     watchTitle();
@@ -138,17 +138,18 @@
   let lastY = 0, ticking = false;
   const flags = { scrolled: null, min: null };
   const bodyEl = document.body;
+  const topbarEl = $(".topbar");
   const navTitle = $("#nav-title");
-  function setFlag(key, cls, on) {
+  function setFlag(key, el, cls, on) {
     if (flags[key] === on) return;
     flags[key] = on;
-    bodyEl.classList.toggle(cls, on);
+    el.classList.toggle(cls, on);
   }
   function onScroll() {
     const y = window.scrollY;
-    setFlag("scrolled", "scrolled", y > 4);
-    if (y < 80 || y < lastY - 8) setFlag("min", "tabbar-min", false);
-    else if (y > lastY + 8) setFlag("min", "tabbar-min", true);
+    setFlag("scrolled", topbarEl, "scrolled", y > 4);
+    if (y < 80 || y < lastY - 8) setFlag("min", tabsEl, "min", false);
+    else if (y > lastY + 8) setFlag("min", tabsEl, "min", true);
     lastY = y;
   }
   window.addEventListener("scroll", () => {
@@ -158,7 +159,7 @@
   }, { passive: true });
   // Tiêu đề lớn thu gọn: dùng IntersectionObserver thay vì đo mỗi lần cuộn
   const titleIo = "IntersectionObserver" in window
-    ? new IntersectionObserver(([e]) => bodyEl.classList.toggle("title-collapsed", !e.isIntersecting && e.boundingClientRect.top < 80), { rootMargin: "-64px 0px 0px 0px" })
+    ? new IntersectionObserver(([e]) => topbarEl.classList.toggle("collapsed", !e.isIntersecting && e.boundingClientRect.top < 80), { rootMargin: "-64px 0px 0px 0px" })
     : null;
   function watchTitle() {
     const sec = $(".tab:not([hidden])");
@@ -166,7 +167,7 @@
     const target = h1 || (sec && sec.querySelector(".hero, .welcome"));
     const t = $(".tabs a.active span:last-child");
     if (navTitle) navTitle.textContent = (h1 ? h1.textContent : t ? t.textContent : "").trim();
-    bodyEl.classList.remove("title-collapsed");
+    topbarEl.classList.remove("collapsed");
     if (titleIo) { titleIo.disconnect(); if (target) titleIo.observe(target); }
   }
   function render(tab) {

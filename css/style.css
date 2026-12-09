@@ -21,11 +21,8 @@
   --glass-border: rgba(255, 255, 255, .55);
   --rim-a: rgba(255, 255, 255, .95);
   --rim-b: rgba(255, 255, 255, .08);
-  --glass-edge:
-    inset 0 1px 0 rgba(255, 255, 255, .85),
-    inset 0 -1px 1px rgba(255, 255, 255, .25),
-    inset 0 0 18px -6px rgba(255, 255, 255, .55);
-  --blur: blur(20px) saturate(180%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 .5px rgba(255, 255, 255, .55);
+  --blur: blur(16px) saturate(170%);
   --card-glass: rgba(255, 255, 255, .5);
 
   /* Hình nền kiểu wallpaper */
@@ -48,8 +45,8 @@
   --avoid: #c93400;  --avoid-bg: rgba(255, 149, 0, .16); --avoid-line: rgba(255, 149, 0, .4); --avoid-solid: #ff9500;
   --never: #d70015;  --never-bg: rgba(255, 59, 48, .14); --never-line: rgba(255, 59, 48, .36); --never-solid: #ff3b30;
 
-  --shadow: 0 1px 2px rgba(30, 10, 25, .05), 0 8px 24px -10px rgba(60, 20, 45, .22);
-  --shadow-lg: 0 2px 6px rgba(30, 10, 25, .06), 0 22px 50px -18px rgba(60, 20, 45, .38);
+  --shadow: 0 4px 12px -6px rgba(60, 20, 45, .2);
+  --shadow-lg: 0 10px 24px -12px rgba(60, 20, 45, .32);
   --radius: 26px;
   --nav-h: 64px;
   --ease: cubic-bezier(.22, 1, .36, 1);
@@ -65,7 +62,7 @@
     --glass: rgba(40,38,46,.42); --glass-strong: rgba(48,46,54,.64); --glass-soft: rgba(255,255,255,.07); --card-glass: rgba(36,34,42,.62);
     --glass-tint: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
     --glass-border: rgba(255,255,255,.14); --rim-a: rgba(255,255,255,.42); --rim-b: rgba(255,255,255,.03);
-    --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 16px -8px rgba(255,255,255,.18);
+    --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
     --orb-1: #b3245e; --orb-2: #9a4a1e; --orb-3: #4b36b0; --orb-4: #125f8a; --orb-5: #136a50;
     --brand: #ff4f86; --brand-strong: #ff7aa6; --brand-2: #ff9f73; --brand-soft: rgba(255,79,134,.18);
     --lens: color-mix(in srgb, #ff4f86 24%, rgba(255,255,255,.08)); --lens-edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.12);
@@ -73,8 +70,8 @@
     --limit: #ffd60a; --limit-bg: rgba(255,214,10,.14); --limit-line: rgba(255,214,10,.32); --limit-solid: #ffd60a;
     --avoid: #ff9f0a; --avoid-bg: rgba(255,159,10,.15); --avoid-line: rgba(255,159,10,.34); --avoid-solid: #ff9f0a;
     --never: #ff453a; --never-bg: rgba(255,69,58,.16); --never-line: rgba(255,69,58,.36); --never-solid: #ff453a;
-    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -12px rgba(0,0,0,.7);
-    --shadow-lg: 0 2px 6px rgba(0,0,0,.35), 0 26px 60px -20px rgba(0,0,0,.85);
+    --shadow: 0 4px 12px -6px rgba(0,0,0,.6);
+    --shadow-lg: 0 10px 24px -12px rgba(0,0,0,.75);
     color-scheme: dark;
   }
 }
@@ -83,7 +80,7 @@
   --glass: rgba(40,38,46,.42); --glass-strong: rgba(48,46,54,.64); --glass-soft: rgba(255,255,255,.07); --card-glass: rgba(36,34,42,.62);
   --glass-tint: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
   --glass-border: rgba(255,255,255,.14); --rim-a: rgba(255,255,255,.42); --rim-b: rgba(255,255,255,.03);
-  --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 16px -8px rgba(255,255,255,.18);
+  --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
   --orb-1: #b3245e; --orb-2: #9a4a1e; --orb-3: #4b36b0; --orb-4: #125f8a; --orb-5: #136a50;
   --brand: #ff4f86; --brand-strong: #ff7aa6; --brand-2: #ff9f73; --brand-soft: rgba(255,79,134,.18);
   --lens: color-mix(in srgb, #ff4f86 24%, rgba(255,255,255,.08)); --lens-edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.12);
@@ -91,13 +88,13 @@
   --limit: #ffd60a; --limit-bg: rgba(255,214,10,.14); --limit-line: rgba(255,214,10,.32); --limit-solid: #ffd60a;
   --avoid: #ff9f0a; --avoid-bg: rgba(255,159,10,.15); --avoid-line: rgba(255,159,10,.34); --avoid-solid: #ff9f0a;
   --never: #ff453a; --never-bg: rgba(255,69,58,.16); --never-line: rgba(255,69,58,.36); --never-solid: #ff453a;
-  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -12px rgba(0,0,0,.7);
-  --shadow-lg: 0 2px 6px rgba(0,0,0,.35), 0 26px 60px -20px rgba(0,0,0,.85);
+  --shadow: 0 4px 12px -6px rgba(0,0,0,.6);
+  --shadow-lg: 0 10px 24px -12px rgba(0,0,0,.75);
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -115,7 +112,7 @@ body {
 /* Hình nền: dải màu lỏng trôi chậm (như wallpaper iOS) */
 body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; transform: translateZ(0); }
 body::before {
-  inset: -25vmax;
+  inset: 0;
   background:
     radial-gradient(36vmax 36vmax at 18% 12%, var(--orb-1), transparent 64%),
     radial-gradient(32vmax 32vmax at 88% 10%, var(--orb-3), transparent 62%),
@@ -154,7 +151,12 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
   border: 0;
   box-shadow: var(--glass-edge), var(--shadow);
 }
-.dialog, .tabs, .brand, .theme-btn {
+.brand, .theme-btn {
+  background: var(--glass-tint), var(--glass-strong);
+  border: 0;
+  box-shadow: var(--glass-edge), var(--shadow);
+}
+.dialog, .tabs {
   background: var(--glass-tint), var(--glass);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
@@ -163,7 +165,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 }
 /* Viền sáng phản quang: gradient mảnh chạy quanh mép */
 .card, .tl-card, .legend, .tabs, .brand, .theme-btn, .scan, .search { position: relative; }
-.tabs::after, .brand::after, .theme-btn::after {
+.no-rim::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
   background: linear-gradient(140deg, var(--rim-a), var(--rim-b) 32%, var(--rim-b) 62%, color-mix(in srgb, var(--rim-a) 70%, transparent));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -176,12 +178,10 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 /* Mép cuộn: lớp mờ dần, chỉ hiện khi đã cuộn */
 .topbar::before {
   content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(color-mix(in srgb, var(--bg) 70%, transparent) 30%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--bg) 88%, transparent) 40%, color-mix(in srgb, var(--bg) 50%, transparent) 75%, transparent);
   opacity: 0; transition: opacity .35s var(--ease);
 }
-body.scrolled .topbar::before { opacity: 1; }
+.topbar.scrolled::before { opacity: 1; }
 .topbar-inner {
   max-width: 1080px; margin: 0 auto; padding: 10px 16px;
   display: flex; align-items: center; gap: 12px; position: relative; min-height: 64px;
@@ -205,10 +205,10 @@ body.scrolled .topbar::before { opacity: 1; }
   transition: opacity .3s var(--ease), transform .45s var(--spring);
   max-width: calc(100% - 150px); overflow: hidden; text-overflow: ellipsis;
 }
-body.title-collapsed .nav-title { opacity: 1; transform: translate(-50%, -50%); }
+.topbar.collapsed .nav-title { opacity: 1; transform: translate(-50%, -50%); }
 @media (max-width: 759px) {
-  body.title-collapsed .brand-name { opacity: 0; max-width: 0; }
-  body.title-collapsed .brand { padding-right: 5px; gap: 0; }
+  .topbar.collapsed .brand-name { opacity: 0; max-width: 0; }
+  .topbar.collapsed .brand { padding-right: 5px; gap: 0; }
 }
 
 /* ---------- Thanh tab nổi + giọt kính ---------- */
@@ -221,7 +221,7 @@ body.title-collapsed .nav-title { opacity: 1; transform: translate(-50%, -50%); 
   background: var(--glass-tint), var(--glass-strong);
   box-shadow: var(--glass-edge), var(--shadow-lg);
   transform-origin: 50% 100%;
-  transition: transform .5s var(--spring-soft);
+  transition: transform .4s var(--ease);
   will-change: transform;
   contain: layout style;
 }
@@ -249,9 +249,9 @@ body.title-collapsed .nav-title { opacity: 1; transform: translate(-50%, -50%); 
 
 /* Cuộn xuống: thanh tab thu nhỏ lại như iOS 26 */
 @media (max-width: 759px) {
-  body.tabbar-min .tabs { transform: scale(.88) translateY(8px); }
-  body.tabbar-min .tabs a span { opacity: 0; transform: translateY(4px); }
-  body.tabbar-min .tabs a .ti { transform: translateY(7px) scale(1.04); }
+  .tabs.min { transform: scale(.88) translateY(8px); }
+  .tabs.min a span { opacity: 0; transform: translateY(4px); }
+  .tabs.min a .ti { transform: translateY(7px) scale(1.04); }
 }
 
 @media (min-width: 760px) {
@@ -269,7 +269,7 @@ body.title-collapsed .nav-title { opacity: 1; transform: translate(-50%, -50%); 
 
 /* ---------- Bố cục ---------- */
 main { max-width: 1080px; margin: 0 auto; padding: 6px 16px 32px; }
-.tab { animation: tabIn .38s var(--ease) both; }
+.tab > :nth-child(-n+3):not(#food-results) { animation: tabIn .32s var(--ease) both; }
 @keyframes tabIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .rise { animation: rise .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -467,7 +467,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 6px 16px 32px; }
 /* ---------- Chip (capsule) ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .chips-scroll {
-  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth;
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   margin: 0 -16px 10px; padding: 4px 16px 8px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent);
   mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent);
@@ -525,13 +525,11 @@ main { max-width: 1080px; margin: 0 auto; padding: 6px 16px 32px; }
   box-shadow: var(--glass-edge), inset 0 0 0 .5px var(--glass-border), var(--shadow);
   padding: 14px 16px; display: grid; gap: 7px; align-content: start;
   animation: rise .4s var(--ease) both; animation-delay: calc(var(--i, 0) * 24ms);
-  transition: transform .3s var(--ease);
   contain: layout paint style;
 }
-.food { background-image: radial-gradient(120px 120px at calc(100% + 24px) -24px, color-mix(in srgb, var(--lv) 22%, transparent), transparent 70%), var(--glass-tint); }
+.food-grid > .food:nth-child(n+9) { animation: none; }
 .food.ok { --lv: var(--ok-solid); } .food.limit { --lv: var(--limit-solid); } .food.avoid { --lv: var(--avoid-solid); } .food.never { --lv: var(--never-solid); }
-@media (hover: hover) { .food:hover { transform: translateY(-2px); } }
-.food:active { transform: scale(.98); }
+
 .food-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .food-name { font-weight: 650; font-size: 1.02rem; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
 .food-name::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lv); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--lv) 20%, transparent); }
@@ -791,7 +789,7 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 .footer { max-width: 1080px; margin: 0 auto; padding: 8px 20px 28px; color: var(--muted); font-size: .78rem; text-align: center; display: grid; gap: 4px; }
 
 /* Khi đang gõ tìm kiếm: chỉ mờ dần nhanh, không xếp tầng */
-#food-results.typing .food { animation: fadeIn .22s ease both; animation-delay: 0ms; }
+#food-results.typing .food { animation: none; }
 
 /* Chuyển màu mượt khi đổi giao diện (trình duyệt không có View Transitions) */
 .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
