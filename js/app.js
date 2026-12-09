@@ -813,7 +813,7 @@
   }
   function setScanStatus(text, pct) {
     $("#scan-status-text").textContent = text;
-    $("#scan-bar").style.width = Math.max(3, Math.min(100, pct)) + "%";
+    $("#scan-bar").style.transform = `scaleX(${Math.max(3, Math.min(100, pct)) / 100})`;
   }
   const STATUS_VI = {
     "loading tesseract core": "Đang tải bộ đọc chữ…",
@@ -1099,4 +1099,26 @@
   setupFoods();
   showTab();
   moveLens(true);
+
+  /* ---------- Đồng hồ FPS: thêm ?fps vào địa chỉ để đo trên máy thật ---------- */
+  if (/[?&]fps\b/.test(location.search)) {
+    const m = document.createElement("div");
+    m.className = "fps-meter";
+    document.body.appendChild(m);
+    let frames = 0, last = performance.now(), worst = 0, prev = last, peak = 0;
+    const loop = (now) => {
+      frames++;
+      worst = Math.max(worst, now - prev);
+      prev = now;
+      if (now - last >= 500) {
+        const fps = Math.round((frames * 1000) / (now - last));
+        peak = Math.max(peak, fps);
+        m.className = "fps-meter " + (fps >= peak * 0.9 ? "good" : fps >= peak * 0.7 ? "mid" : "bad");
+        m.innerHTML = `<b>${fps}</b> fps (max ${peak})\nchậm nhất ${worst.toFixed(1)} ms`;
+        frames = 0; last = now; worst = 0;
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
 })();
