@@ -107,6 +107,7 @@
     window.scrollTo({ top: 0 });
     moveLens();
     onScroll();
+    watchTitle();
   }
 
   /* ---------- Kiểu iOS 26: giọt kính, thanh tab thu nhỏ, tiêu đề thu gọn ---------- */
@@ -133,27 +134,41 @@
   window.addEventListener("resize", () => moveLens(true));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveLens(true));
 
+  // Cuộn: chỉ đọc scrollY và chỉ đổi class khi trạng thái thật sự thay đổi (không ép tính lại layout)
   let lastY = 0, ticking = false;
+  const flags = { scrolled: null, min: null };
+  const bodyEl = document.body;
   const navTitle = $("#nav-title");
+  function setFlag(key, cls, on) {
+    if (flags[key] === on) return;
+    flags[key] = on;
+    bodyEl.classList.toggle(cls, on);
+  }
   function onScroll() {
     const y = window.scrollY;
-    const b = document.body;
-    b.classList.toggle("scrolled", y > 4);
-    if (y < 80 || y < lastY - 6) b.classList.remove("tabbar-min");
-    else if (y > lastY + 6) b.classList.add("tabbar-min");
+    setFlag("scrolled", "scrolled", y > 4);
+    if (y < 80 || y < lastY - 8) setFlag("min", "tabbar-min", false);
+    else if (y > lastY + 8) setFlag("min", "tabbar-min", true);
     lastY = y;
-    const sec = $(".tab:not([hidden])");
-    const h = sec && (sec.querySelector(".page-head h1") || sec.querySelector(".hero-week, .welcome h1"));
-    const t = $(".tabs a.active span:last-child");
-    if (navTitle) navTitle.textContent = (sec && sec.querySelector(".page-head h1") ? sec.querySelector(".page-head h1").textContent : t ? t.textContent : "").trim();
-    const collapsed = h ? h.getBoundingClientRect().bottom < 64 : y > 60;
-    b.classList.toggle("title-collapsed", collapsed);
   }
   window.addEventListener("scroll", () => {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(() => { onScroll(); ticking = false; });
   }, { passive: true });
+  // Tiêu đề lớn thu gọn: dùng IntersectionObserver thay vì đo mỗi lần cuộn
+  const titleIo = "IntersectionObserver" in window
+    ? new IntersectionObserver(([e]) => bodyEl.classList.toggle("title-collapsed", !e.isIntersecting && e.boundingClientRect.top < 80), { rootMargin: "-64px 0px 0px 0px" })
+    : null;
+  function watchTitle() {
+    const sec = $(".tab:not([hidden])");
+    const h1 = sec && sec.querySelector(".page-head h1");
+    const target = h1 || (sec && sec.querySelector(".hero, .welcome"));
+    const t = $(".tabs a.active span:last-child");
+    if (navTitle) navTitle.textContent = (h1 ? h1.textContent : t ? t.textContent : "").trim();
+    bodyEl.classList.remove("title-collapsed");
+    if (titleIo) { titleIo.disconnect(); if (target) titleIo.observe(target); }
+  }
   function render(tab) {
     if (tab === "home") renderHome();
     else if (tab === "foods") renderFoods();
@@ -213,8 +228,13 @@
       foodState.level = b.dataset.level; renderFoods();
     });
     const q = $("#food-q");
-    q.addEventListener("input", () => { foodState.q = q.value; renderFoods(true); });
-    $("#food-clear").addEventListener("click", () => { q.value = ""; foodState.q = ""; renderFoods(); q.focus(); });
+    // Gõ liên tục: đợi ngừng gõ một chút mới vẽ lại danh sách (khỏi giật khi gõ tiếng Việt)
+    let qTimer = 0;
+    q.addEventListener("input", () => {
+      clearTimeout(qTimer);
+      qTimer = setTimeout(() => { foodState.q = q.value; renderFoods(true); }, 110);
+    });
+    $("#food-clear").addEventListener("click", () => { clearTimeout(qTimer); q.value = ""; foodState.q = ""; renderFoods(); q.focus(); });
     $("#legend-grid").innerHTML = LEVEL_ORDER.map((lv) => {
       const L = window.FOOD_LEVELS[lv];
       return `<div class="legend-item lvbg-${lv}"><b><span class="dot ${lv}"></span>${esc(L.label)}</b>${esc(L.desc)}</div>`;
