@@ -11,6 +11,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* Áp dụng giao diện sáng/tối đã chọn trước khi vẽ trang để không bị nháy */
+    try { var t = localStorage.getItem("babiboo:theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -25,6 +29,10 @@
         <a href="#schedule" data-tab="schedule"><span class="ti" aria-hidden="true">📅</span><span>Lịch khám</span></a>
         <a href="#visits" data-tab="visits"><span class="ti" aria-hidden="true">📋</span><span>Sổ khám</span></a>
       </nav>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="Chuyển giao diện sáng/tối" title="Chuyển sáng/tối">
+        <span class="theme-ic sun" aria-hidden="true">☀️</span>
+        <span class="theme-ic moon" aria-hidden="true">🌙</span>
+      </button>
     </div>
   </header>
 
@@ -74,10 +82,7 @@
   <dialog id="dlg-profile" class="dialog">
     <form id="form-profile" method="dialog">
       <h2>Thông tin thai kỳ</h2>
-      <label class="field">
-        <span>Tên mẹ (không bắt buộc)</span>
-        <input name="name" type="text" maxlength="40" placeholder="Ví dụ: Lan">
-      </label>
+      <div class="mom-id" id="profile-mom"></div>
       <fieldset class="field">
         <legend>Tính tuổi thai theo</legend>
         <div class="seg">
@@ -116,6 +121,38 @@
   <dialog id="dlg-visit" class="dialog">
     <form id="form-visit" method="dialog">
       <h2 id="visit-title">Thêm lần khám</h2>
+      <div class="scan" id="scan">
+        <div class="scan-head">
+          <span class="scan-ic" aria-hidden="true">📷</span>
+          <div>
+            <b>Tự điền từ ảnh sổ khám</b>
+            <p class="muted small">Chụp hoặc chọn ảnh phiếu khám, kết quả siêu âm, xét nghiệm, đơn thuốc — Babiboo đọc chữ và điền giúp, kể cả phần thuốc.</p>
+          </div>
+        </div>
+        <div class="btn-row">
+          <label class="btn primary sm" for="scan-file">🖼️ Chọn / chụp ảnh</label>
+          <button type="button" class="btn sm" id="scan-paste">📝 Dán văn bản</button>
+        </div>
+        <input type="file" id="scan-file" accept="image/*" hidden>
+        <div class="scan-body" id="scan-body" hidden>
+          <div class="scan-row" id="scan-progress" hidden>
+            <img id="scan-img" alt="Ảnh đã chọn">
+            <div class="scan-status">
+              <div id="scan-status-text" class="small"></div>
+              <div class="meter"><span id="scan-bar"></span></div>
+            </div>
+          </div>
+          <label class="field">
+            <span>Chữ đọc được — có thể sửa cho đúng rồi bấm “Điền vào phiếu”</span>
+            <textarea id="scan-text" rows="6" placeholder="Dán nội dung phiếu khám / đơn thuốc vào đây…"></textarea>
+          </label>
+          <div class="btn-row">
+            <button type="button" class="btn sm primary" id="scan-apply">✨ Điền vào phiếu</button>
+          </div>
+          <div class="scan-result" id="scan-result" aria-live="polite"></div>
+        </div>
+        <p class="muted small scan-privacy">🔒 Ảnh được xử lý ngay trên máy bạn, không gửi lên máy chủ. Lần đầu cần mạng để tải bộ đọc chữ tiếng Việt (~1,5 MB).</p>
+      </div>
       <div class="row2">
         <label class="field">
           <span>Ngày khám *</span>
@@ -165,8 +202,12 @@
         <textarea name="tests" rows="3" maxlength="2000" placeholder="Ví dụ: Độ mờ da gáy 1.2 mm, Double test nguy cơ thấp…"></textarea>
       </label>
       <label class="field">
+        <span>💊 Thuốc được kê</span>
+        <textarea name="meds" rows="3" maxlength="2000" placeholder="Mỗi dòng một thuốc: tên – liều – cách dùng&#10;Ví dụ: Elevit 1 viên — uống sau ăn sáng"></textarea>
+      </label>
+      <label class="field">
         <span>Lời dặn của bác sĩ / ghi chú</span>
-        <textarea name="notes" rows="3" maxlength="2000" placeholder="Thuốc, vi chất cần uống, điều cần lưu ý…"></textarea>
+        <textarea name="notes" rows="3" maxlength="2000" placeholder="Điều cần lưu ý, chế độ ăn, nghỉ ngơi…"></textarea>
       </label>
       <label class="field">
         <span>Ngày hẹn tái khám</span>
@@ -185,6 +226,7 @@
 
   <script src="js/foods.js"></script>
   <script src="js/pregnancy.js"></script>
+  <script src="js/scan.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

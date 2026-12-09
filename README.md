@@ -7,7 +7,10 @@ Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
   - Thanh tìm kiếm gõ có dấu hoặc không dấu (`rau ngot`, `ca phe`…), lọc theo mức độ và nhóm thực phẩm.
 - **Tổng quan** – tuổi thai hôm nay, ngày dự sinh, tiến độ thai kỳ, kích thước và sự phát triển của bé theo từng tuần (4–40).
 - **Lịch khám** – chu kỳ khám định kỳ và 11 mốc khám/xét nghiệm quan trọng (độ mờ da gáy, hình thái học, tiểu đường thai kỳ, GBS…) tính theo ngày cụ thể; đánh dấu mốc đã khám.
-- **Sổ khám** – ghi từng lần khám (cân nặng mẹ, huyết áp, tim thai, cân nặng ước tính của bé, kết quả, lời dặn, ngày hẹn tái khám), biểu đồ tăng cân so với khuyến nghị theo BMI và biểu đồ cân nặng bé; xuất/nhập file JSON để sao lưu.
+- **Sổ khám** – ghi từng lần khám (cân nặng mẹ, huyết áp, tim thai, cân nặng ước tính của bé, kết quả, thuốc được kê, lời dặn, ngày hẹn tái khám), biểu đồ tăng cân so với khuyến nghị theo BMI và biểu đồ cân nặng bé; xuất/nhập file JSON để sao lưu.
+  - **📷 Tự điền từ ảnh**: chọn/chụp ảnh phiếu khám, kết quả siêu âm, đơn thuốc → đọc chữ tiếng Việt ngay trên trình duyệt (Tesseract.js) và tự điền các ô, kể cả danh sách thuốc. Cũng có thể dán văn bản.
+- **Nút sáng/tối** ở góc trên, ghi nhớ lựa chọn.
+- Thông tin mẹ cố định: **Bùi Mỹ Hạnh**, sinh 10/10/1999 (sửa trong `MOM` ở `js/app.js`).
 
 Dữ liệu cá nhân chỉ lưu trong `localStorage` của trình duyệt, không gửi đi đâu.
 
@@ -27,6 +30,7 @@ python3 -m http.server 8000
 | `css/style.css` | Giao diện (sáng/tối, mobile trước) |
 | `js/foods.js` | Dữ liệu thực phẩm – thêm/sửa món tại đây |
 | `js/pregnancy.js` | Dữ liệu từng tuần thai, mốc khám, khuyến nghị tăng cân |
+| `js/scan.js` | Đọc chữ từ ảnh và phân tích thành các trường lần khám |
 | `js/app.js` | Logic ứng dụng |
 
 Thêm một thực phẩm: thêm một dòng vào `window.FOODS` trong `js/foods.js`:

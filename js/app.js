@@ -8,6 +8,8 @@
   const KEY = "babiboo:v1";
   const DAY = 86400000;
   const FULL_TERM = 280;
+  /* Thông tin mẹ cố định */
+  const MOM = { name: "Bùi Mỹ Hạnh", short: "Hạnh", dob: Date.UTC(1999, 9, 10) };
 
   /* ---------------- Lưu trữ ---------------- */
   function blank() { return { profile: {}, visits: [], done: {} }; }
@@ -269,7 +271,7 @@
       el.innerHTML = `
         <div class="card welcome">
           <div class="big-emoji">🤰</div>
-          <h1>Chào mừng mẹ đến với Babiboo</h1>
+          <h1>Chào mừng mẹ ${esc(MOM.short)} đến với Babiboo</h1>
           <p>Nhập ngày đầu kỳ kinh cuối hoặc ngày dự sinh để theo dõi em bé từng tuần, lịch khám thai và sổ khám của riêng bạn.</p>
           <button class="btn primary" type="button" data-action="profile">Bắt đầu theo dõi thai kỳ</button>
           <div class="feature-list">
@@ -289,7 +291,7 @@
     const w = Math.floor(days / 7);
     const tri = days >= 0 ? trimester(days) : 0;
     const pct = Math.max(0, Math.min(100, days / FULL_TERM * 100));
-    const name = state.profile.name ? `Chào mẹ ${esc(state.profile.name)} 💗` : "Chào mẹ 💗";
+    const name = `Chào mẹ ${esc(MOM.short)} 💗`;
     if (viewWeek == null) viewWeek = Math.max(4, Math.min(40, w));
 
     let heroMain;
@@ -493,9 +495,28 @@
     const f = num(v.fhr);
     if (f) { const bad = f < 110 || f > 160; out.push(`<span class="metric ${bad ? "warn" : ""}">💓 Tim thai <b>${f}</b> l/p${bad ? " ⚠️" : ""}</span>`); }
     if (num(v.efw)) out.push(`<span class="metric">👶 Bé <b>${fmtNum(num(v.efw), 0)} g</b></span>`);
+    const nMeds = medLines(v).length;
+    if (nMeds) out.push(`<span class="metric">💊 <b>${nMeds}</b> thuốc</span>`);
     if (!out.length) out.push(`<span class="metric muted">Chưa có chỉ số</span>`);
     return out.join("");
   }
+
+  function ageAt(t) {
+    const a = new Date(MOM.dob), b = new Date(t);
+    let y = b.getUTCFullYear() - a.getUTCFullYear();
+    if (b.getUTCMonth() < a.getUTCMonth() || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) y--;
+    return y;
+  }
+  function momIdHtml() {
+    const l = lmp();
+    const atBirth = l == null ? "" : ` · ${ageAt(l + FULL_TERM * DAY)} tuổi khi sinh`;
+    return `<div class="mom-id">
+      <div class="avatar" aria-hidden="true">${esc(MOM.short.charAt(0))}</div>
+      <div><b>${esc(MOM.name)}</b><div class="muted small">Sinh ${fmt(MOM.dob)} · ${ageAt(today())} tuổi${atBirth}</div></div>
+    </div>`;
+  }
+
+  function medLines(v) { return String(v.meds || "").split(/\n+/).map((x) => x.trim()).filter(Boolean); }
 
   function renderVisits() {
     const el = $("#tab-visits");
@@ -507,6 +528,7 @@
 
     const profileCard = `<div class="card">
       <div class="card-title"><h2>👩 Thông tin mẹ</h2><button class="btn sm" type="button" data-action="profile">✏️ Sửa</button></div>
+      ${momIdHtml()}
       <div class="kv">
         <div class="stat"><div class="label">Tuổi thai hôm nay</div><div class="value">${lmp() == null ? "—" : gaText(gaDaysAt(today()))}</div></div>
         <div class="stat"><div class="label">Ngày dự sinh</div><div class="value">${lmp() == null ? "—" : fmt(lmp() + FULL_TERM * DAY)}</div></div>
@@ -545,6 +567,7 @@
         </div>
         <div class="metrics">${metricsHtml(v)}</div>
         ${v.tests ? `<div class="visit-text"><span class="lbl">Kết quả siêu âm / xét nghiệm</span>${esc(v.tests)}</div>` : ""}
+        ${medLines(v).length ? `<div class="visit-text meds"><span class="lbl">💊 Thuốc được kê</span><ul>${medLines(v).map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : ""}
         ${v.notes ? `<div class="visit-text"><span class="lbl">Lời dặn / ghi chú</span>${esc(v.notes)}</div>` : ""}
         ${next != null ? `<div class="small">📌 Hẹn tái khám: <b>${fmt(next)}</b>${next >= today() ? ` (${relDays(Math.round((next - today()) / DAY))})` : ""}</div>` : ""}
       </article>`;
@@ -633,7 +656,7 @@
   const formProfile = $("#form-profile");
   function openProfile() {
     const p = state.profile;
-    formProfile.name.value = p.name || "";
+    $("#profile-mom").innerHTML = momIdHtml();
     formProfile.querySelector(`input[name=mode][value=${p.mode === "edd" ? "edd" : "lmp"}]`).checked = true;
     formProfile.lmp.value = p.lmp || "";
     formProfile.edd.value = p.edd || "";
@@ -670,7 +693,6 @@
     if (d < 0) { err.textContent = "Ngày này nằm trong tương lai so với thời điểm mang thai — hãy kiểm tra lại."; err.hidden = false; return; }
     if (d > 320) { err.textContent = "Tuổi thai tính ra quá 45 tuần — hãy kiểm tra lại ngày."; err.hidden = false; return; }
     state.profile = {
-      name: formProfile.name.value.trim(),
       mode: m,
       lmp: m === "lmp" ? dateStr : "",
       edd: m === "edd" ? dateStr : "",
@@ -687,13 +709,15 @@
   const dlgVisit = $("#dlg-visit");
   const formVisit = $("#form-visit");
   let editingId = null;
-  const VISIT_FIELDS = ["date", "place", "doctor", "momWeight", "bpSys", "bpDia", "fhr", "efw", "tests", "notes", "nextDate"];
+  const VISIT_FIELDS = ["date", "place", "doctor", "momWeight", "bpSys", "bpDia", "fhr", "efw", "tests", "meds", "notes", "nextDate"];
   function openVisit(id) {
     editingId = id || null;
     const v = id ? state.visits.find((x) => x.id === id) : null;
     $("#visit-title").textContent = v ? "Sửa lần khám" : "Thêm lần khám";
     VISIT_FIELDS.forEach((k) => { formVisit[k].value = v && v[k] != null ? v[k] : ""; });
     if (!v) formVisit.date.value = isoOf(today());
+    autoFilled = new Set(v ? [] : ["date"]);
+    resetScan();
     $("#visit-error").hidden = true;
     syncVisitGa();
     dlgVisit.showModal();
@@ -703,6 +727,102 @@
     $("#visit-ga").textContent = t == null ? "—" : lmp() == null ? "Chưa có ngày dự sinh" : gaText(gaDaysAt(t));
   }
   formVisit.date.addEventListener("input", syncVisitGa);
+
+  /* ---------- Tự điền từ ảnh / văn bản ---------- */
+  let autoFilled = new Set();
+  let scanBusy = false;
+  const FIELD_LABEL = { date: "Ngày khám", place: "Nơi khám", doctor: "Bác sĩ", momWeight: "Cân nặng mẹ", bpSys: "Huyết áp", bpDia: "Huyết áp", fhr: "Tim thai", efw: "Cân nặng bé", tests: "Kết quả", meds: "Thuốc", notes: "Lời dặn", nextDate: "Ngày hẹn" };
+  formVisit.addEventListener("input", (e) => { if (e.isTrusted && e.target.name) autoFilled.delete(e.target.name); });
+
+  function resetScan() {
+    $("#scan-body").hidden = true;
+    $("#scan-progress").hidden = true;
+    $("#scan-text").value = "";
+    $("#scan-result").innerHTML = "";
+    const img = $("#scan-img");
+    if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); delete img.dataset.url; }
+    img.removeAttribute("src");
+  }
+  function setScanStatus(text, pct) {
+    $("#scan-status-text").textContent = text;
+    $("#scan-bar").style.width = Math.max(3, Math.min(100, pct)) + "%";
+  }
+  const STATUS_VI = {
+    "loading tesseract core": "Đang tải bộ đọc chữ…",
+    "initializing tesseract": "Đang khởi động…",
+    "initialized tesseract": "Đang khởi động…",
+    "loading language traineddata": "Đang tải dữ liệu tiếng Việt…",
+    "loaded language traineddata": "Đang tải dữ liệu tiếng Việt…",
+    "initializing api": "Chuẩn bị đọc ảnh…",
+    "initialized api": "Chuẩn bị đọc ảnh…",
+    "recognizing text": "Đang đọc chữ trong ảnh",
+  };
+  $("#scan-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || scanBusy) return;
+    if (!window.BabibooScan) { toast("Chưa tải được bộ đọc chữ"); return; }
+    resetScan();
+    scanBusy = true;
+    const img = $("#scan-img");
+    img.dataset.url = URL.createObjectURL(file);
+    img.src = img.dataset.url;
+    $("#scan-body").hidden = false;
+    $("#scan-progress").hidden = false;
+    $("#scan-apply").disabled = true;
+    setScanStatus("Đang chuẩn bị…", 3);
+    try {
+      const text = await window.BabibooScan.recognize(file, (m) => {
+        const label = STATUS_VI[m.status] || "Đang xử lý…";
+        const p = m.status === "recognizing text" ? 30 + (m.progress || 0) * 70 : 5 + (m.progress || 0) * 25;
+        setScanStatus(m.status === "recognizing text" ? `${label} ${Math.round((m.progress || 0) * 100)}%` : label, p);
+      });
+      $("#scan-text").value = text.replace(/\n\s*\n+/g, "\n").trim();
+      if (!text.trim()) { setScanStatus("Không thấy chữ trong ảnh — thử chụp rõ, thẳng và đủ sáng hơn.", 100); return; }
+      setScanStatus("Đã đọc xong ✓", 100);
+      applyScan();
+    } catch (er) {
+      setScanStatus("Không đọc được ảnh. Lần đầu cần có mạng để tải bộ đọc chữ; hãy thử lại hoặc dán văn bản.", 100);
+    } finally {
+      scanBusy = false;
+      $("#scan-apply").disabled = false;
+    }
+  });
+  $("#scan-paste").addEventListener("click", () => {
+    $("#scan-body").hidden = false;
+    $("#scan-text").focus();
+  });
+  $("#scan-apply").addEventListener("click", applyScan);
+
+  function applyScan() {
+    const text = $("#scan-text").value;
+    const res = $("#scan-result");
+    if (!text.trim()) { res.innerHTML = `<p class="small muted">Chưa có văn bản để phân tích.</p>`; return; }
+    const data = window.BabibooScan.parse(text);
+    const filled = [], skipped = [];
+    Object.keys(data).forEach((k) => {
+      const el = formVisit[k];
+      if (!el || data[k] === "" || data[k] == null) return;
+      const val = String(data[k]);
+      if (String(el.value).trim() && !autoFilled.has(k)) {
+        if (el.tagName === "TEXTAREA" && !el.value.includes(val)) { el.value = el.value.trim() + "\n" + val; }
+        else { if (String(el.value).trim() !== val) skipped.push(k); return; }
+      } else {
+        el.value = val;
+      }
+      autoFilled.add(k);
+      filled.push(k);
+      el.classList.remove("just-filled"); void el.offsetWidth; el.classList.add("just-filled");
+    });
+    syncVisitGa();
+    const nMeds = data.meds ? data.meds.split("\n").length : 0;
+    const labels = [...new Set(filled.map((k) => k === "meds" ? `${nMeds} thuốc` : FIELD_LABEL[k] || k))];
+    res.innerHTML = filled.length
+      ? `<p class="small"><b>Đã điền:</b> ${labels.map((l) => `<span class="tag">${esc(l)}</span>`).join(" ")}</p>
+         <p class="small muted">Hãy kiểm tra lại từng ô trước khi lưu — chữ đọc từ ảnh có thể sai.</p>
+         ${skipped.length ? `<p class="small muted">Giữ nguyên ô bạn đã nhập: ${skipped.map((k) => FIELD_LABEL[k]).join(", ")}.</p>` : ""}`
+      : `<p class="small">Chưa nhận ra thông tin nào. Thử ảnh rõ hơn, hoặc sửa chữ ở trên rồi bấm “Điền vào phiếu”.</p>`;
+  }
   formVisit.addEventListener("submit", (e) => {
     e.preventDefault();
     const err = $("#visit-error");
@@ -818,6 +938,41 @@
 
   window.addEventListener("hashchange", showTab);
   window.addEventListener("storage", (e) => { if (e.key === KEY) { state = load(); render(currentTab()); } });
+
+  /* ---------- Sáng / tối ---------- */
+  const THEME_KEY = "babiboo:theme";
+  const darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+  function effectiveTheme() {
+    const t = document.documentElement.getAttribute("data-theme");
+    return t === "light" || t === "dark" ? t : darkMq.matches ? "dark" : "light";
+  }
+  function syncThemeUi() {
+    const dark = effectiveTheme() === "dark";
+    const b = $("#theme-btn");
+    b.classList.toggle("is-dark", dark);
+    b.setAttribute("aria-label", dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối");
+    b.title = dark ? "Giao diện sáng" : "Giao diện tối";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#150e12" : "#fff4f1");
+  }
+  $("#theme-btn").addEventListener("click", () => {
+    const next = effectiveTheme() === "dark" ? "light" : "dark";
+    const apply = () => {
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      syncThemeUi();
+    };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !reduce) document.startViewTransition(apply);
+    else {
+      document.documentElement.classList.add("theme-fade");
+      apply();
+      setTimeout(() => document.documentElement.classList.remove("theme-fade"), 450);
+    }
+    toast(next === "dark" ? "🌙 Giao diện tối" : "☀️ Giao diện sáng");
+  });
+  if (darkMq.addEventListener) darkMq.addEventListener("change", syncThemeUi);
+  syncThemeUi();
 
   setupFoods();
   showTab();
