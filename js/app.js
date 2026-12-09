@@ -112,7 +112,11 @@
     const paint = () => {
       if (job !== renderSeq || paintedSeq === job) return;
       paintedSeq = job;
-      $$(".tab").forEach((s) => { s.hidden = s.dataset.tab !== tab; });
+      // Tab đã xem rồi thì lần sau hiện ngay, không chạy lại hiệu ứng mở đầu
+      $$(".tab").forEach((s) => {
+        if (!s.hidden && s.dataset.tab !== tab) s.classList.add("seen");
+        s.hidden = s.dataset.tab !== tab;
+      });
       render(tab);
       window.scrollTo({ top: 0, behavior: "instant" });
       onScroll();
@@ -444,6 +448,7 @@
   /* Số tuần đếm dần lên cho mượt */
   function countUp(node, to) {
     if (!node || !(to > 0) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (node.closest(".tab.seen")) return;
     const dur = 900, t0 = performance.now();
     const step = (t) => {
       const p = Math.min(1, (t - t0) / dur);
