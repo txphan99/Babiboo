@@ -2,7 +2,7 @@
 
 Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
 
-- **Bà bầu ăn gì?** – tra cứu khoảng 270 thực phẩm, món ăn, đồ uống, thảo dược, chia 4 mức:
+- **Bà bầu ăn gì?** – tra cứu khoảng 460 thực phẩm, món ăn, đồ uống, thảo dược, chia 4 mức:
   - ✅ **Ăn được** · ⚠️ **Ăn ít** · 🚫 **Không nên ăn** · ⛔ **Tuyệt đối không**
   - Thanh tìm kiếm gõ có dấu hoặc không dấu (`rau ngot`, `ca phe`…), lọc theo mức độ và nhóm thực phẩm.
 - **Tổng quan** – tuổi thai hôm nay, ngày dự sinh, tiến độ thai kỳ, kích thước và sự phát triển của bé theo từng tuần (4–40).
@@ -29,6 +29,7 @@ python3 -m http.server 8000
 | `index.html` | Khung trang, hộp thoại nhập liệu |
 | `css/style.css` | Giao diện (sáng/tối, mobile trước) |
 | `js/foods.js` | Dữ liệu thực phẩm – thêm/sửa món tại đây |
+| `js/foods-more.js` | Thực phẩm bổ sung (món Việt, cá, rau, đồ uống, thuốc thường gặp…) |
 | `js/pregnancy.js` | Dữ liệu từng tuần thai, mốc khám, khuyến nghị tăng cân |
 | `js/scan.js` | Đọc chữ từ ảnh và phân tích thành các trường lần khám |
 | `js/app.js` | Logic ứng dụng |
