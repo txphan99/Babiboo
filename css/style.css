@@ -1,29 +1,28 @@
 /* =========================================================
-   Babiboo – phong cách iOS 26 "Liquid Glass"
-   Kính trong suốt có viền sáng (specular rim), thanh tab nổi với giọt kính trượt,
-   tiêu đề lớn thu gọn khi cuộn, bảng trượt từ dưới lên, màu hệ thống iOS.
+   Babiboo – phong cách iOS 26, bề mặt đặc (không làm mờ) để cuộn mượt
+   Thanh tab nổi với viên chọn trượt, tiêu đề lớn thu gọn khi cuộn,
+   bảng trượt từ dưới lên, màu hệ thống iOS.
    ========================================================= */
 :root {
   --sys-yellow: #ffcc00;
   --sys-blue: #007aff;
 
-  --bg: #f4eef3;
+  --bg: #f4f0f3;
   --ink: #1c1c1e;
   --muted: rgba(60, 60, 67, .62);
   --muted-2: rgba(60, 60, 67, .36);
   --line: rgba(60, 60, 67, .13);
 
   /* Kính lỏng */
-  --glass: rgba(255, 255, 255, .42);
-  --glass-strong: rgba(255, 255, 255, .66);
-  --glass-soft: rgba(255, 255, 255, .28);
-  --glass-tint: linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.26));
-  --glass-border: rgba(255, 255, 255, .55);
-  --rim-a: rgba(255, 255, 255, .95);
-  --rim-b: rgba(255, 255, 255, .08);
-  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 .5px rgba(255, 255, 255, .55);
-  --blur: blur(16px) saturate(170%);
-  --card-glass: rgba(255, 255, 255, .5);
+  /* Bề mặt đặc kiểu iOS (tên biến giữ nguyên để dùng chung) */
+  --glass: #ffffff;
+  --glass-strong: #ffffff;
+  --glass-soft: rgba(118, 118, 128, .08);
+  --glass-tint: linear-gradient(transparent, transparent);
+  --glass-border: rgba(60, 60, 67, .1);
+  --glass-edge: 0 0 0 .5px rgba(60, 60, 67, .06);
+  --card-glass: #ffffff;
+  --top-grad: #fce6ee;
 
   /* Hình nền kiểu wallpaper */
   --orb-1: #ff8fb8;
@@ -37,8 +36,8 @@
   --brand-2: #ff8a5c;
   --brand-soft: rgba(255, 45, 111, .12);
   --brand-grad: linear-gradient(135deg, #ff4f8b 0%, #ff8a5c 100%);
-  --lens: color-mix(in srgb, #ff2d6f 13%, rgba(255,255,255,.4));
-  --lens-edge: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 .5px rgba(255,255,255,.45), 0 2px 10px -4px rgba(255,45,111,.45);
+  --lens: #ffe4ed;
+  --lens-edge: none;
 
   --ok: #248a3d;     --ok-bg: rgba(52, 199, 89, .15);   --ok-line: rgba(52, 199, 89, .35);   --ok-solid: #34c759;
   --limit: #9a6700;  --limit-bg: rgba(255, 204, 0, .2); --limit-line: rgba(230, 180, 0, .42); --limit-solid: #f5b800;
@@ -58,14 +57,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b0a0d; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --muted-2: rgba(235,235,245,.3); --line: rgba(255,255,255,.1);
-    --glass: rgba(40,38,46,.42); --glass-strong: rgba(48,46,54,.64); --glass-soft: rgba(255,255,255,.07); --card-glass: rgba(36,34,42,.62);
-    --glass-tint: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
-    --glass-border: rgba(255,255,255,.14); --rim-a: rgba(255,255,255,.42); --rim-b: rgba(255,255,255,.03);
-    --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
+    --bg: #000000; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --muted-2: rgba(235,235,245,.3); --line: rgba(255,255,255,.1);
+    --glass: #1c1c1e; --glass-strong: #2c2c2e; --glass-soft: rgba(118,118,128,.18); --card-glass: #1c1c1e; --top-grad: #2a0f1a;
+    --glass-tint: linear-gradient(transparent, transparent);
+    --glass-border: rgba(255,255,255,.08);
+    --glass-edge: 0 0 0 .5px rgba(255,255,255,.04);
     --orb-1: #b3245e; --orb-2: #9a4a1e; --orb-3: #4b36b0; --orb-4: #125f8a; --orb-5: #136a50;
     --brand: #ff4f86; --brand-strong: #ff7aa6; --brand-2: #ff9f73; --brand-soft: rgba(255,79,134,.18);
-    --lens: color-mix(in srgb, #ff4f86 24%, rgba(255,255,255,.08)); --lens-edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.12);
+    --lens: #3a1d28; --lens-edge: none;
     --ok: #30d158; --ok-bg: rgba(48,209,88,.16); --ok-line: rgba(48,209,88,.34); --ok-solid: #30d158;
     --limit: #ffd60a; --limit-bg: rgba(255,214,10,.14); --limit-line: rgba(255,214,10,.32); --limit-solid: #ffd60a;
     --avoid: #ff9f0a; --avoid-bg: rgba(255,159,10,.15); --avoid-line: rgba(255,159,10,.34); --avoid-solid: #ff9f0a;
@@ -76,14 +75,14 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b0a0d; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --muted-2: rgba(235,235,245,.3); --line: rgba(255,255,255,.1);
-  --glass: rgba(40,38,46,.42); --glass-strong: rgba(48,46,54,.64); --glass-soft: rgba(255,255,255,.07); --card-glass: rgba(36,34,42,.62);
-  --glass-tint: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
-  --glass-border: rgba(255,255,255,.14); --rim-a: rgba(255,255,255,.42); --rim-b: rgba(255,255,255,.03);
-  --glass-edge: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 .5px rgba(255,255,255,.1);
+  --bg: #000000; --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --muted-2: rgba(235,235,245,.3); --line: rgba(255,255,255,.1);
+  --glass: #1c1c1e; --glass-strong: #2c2c2e; --glass-soft: rgba(118,118,128,.18); --card-glass: #1c1c1e; --top-grad: #2a0f1a;
+  --glass-tint: linear-gradient(transparent, transparent);
+  --glass-border: rgba(255,255,255,.08);
+  --glass-edge: 0 0 0 .5px rgba(255,255,255,.04);
   --orb-1: #b3245e; --orb-2: #9a4a1e; --orb-3: #4b36b0; --orb-4: #125f8a; --orb-5: #136a50;
   --brand: #ff4f86; --brand-strong: #ff7aa6; --brand-2: #ff9f73; --brand-soft: rgba(255,79,134,.18);
-  --lens: color-mix(in srgb, #ff4f86 24%, rgba(255,255,255,.08)); --lens-edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 .5px rgba(255,255,255,.12);
+  --lens: #3a1d28; --lens-edge: none;
   --ok: #30d158; --ok-bg: rgba(48,209,88,.16); --ok-line: rgba(48,209,88,.34); --ok-solid: #30d158;
   --limit: #ffd60a; --limit-bg: rgba(255,214,10,.14); --limit-line: rgba(255,214,10,.32); --limit-solid: #ffd60a;
   --avoid: #ff9f0a; --avoid-bg: rgba(255,159,10,.15); --avoid-line: rgba(255,159,10,.34); --avoid-solid: #ff9f0a;
@@ -109,24 +108,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Hình nền: dải màu lỏng trôi chậm (như wallpaper iOS) */
-body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; transform: translateZ(0); }
-body::before {
-  inset: 0;
-  background:
-    radial-gradient(36vmax 36vmax at 18% 12%, var(--orb-1), transparent 64%),
-    radial-gradient(32vmax 32vmax at 88% 10%, var(--orb-3), transparent 62%),
-    radial-gradient(30vmax 30vmax at 60% 48%, var(--orb-4), transparent 64%),
-    radial-gradient(38vmax 38vmax at 84% 88%, var(--orb-2), transparent 62%),
-    radial-gradient(30vmax 30vmax at 10% 80%, var(--orb-5), transparent 60%);
-  transform: translateZ(0);
-}
-body::after {
-  inset: 0;
-  background:
-    radial-gradient(130% 90% at 50% -10%, transparent 45%, color-mix(in srgb, var(--bg) 50%, transparent) 100%),
-    linear-gradient(color-mix(in srgb, var(--bg) 22%, transparent), color-mix(in srgb, var(--bg) 22%, transparent));
-}
+/* Nền: một dải hồng nhạt ở đầu trang, cuộn cùng nội dung (không lớp cố định) */
+body { background: linear-gradient(var(--top-grad), var(--bg) 520px) no-repeat, var(--bg); }
 
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 h1 { font-size: 2.125rem; font-weight: 800; letter-spacing: -.028em; }
@@ -143,9 +126,7 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 /* Biểu tượng nét kiểu SF Symbols */
 .ti, .theme-ic, .btn svg { stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Vật liệu kính lỏng ----------
-   Chỉ các lớp nổi (thanh trên, thanh tab, bảng trượt) làm mờ thật phía sau.
-   Thẻ trong trang dùng kính "giả" (đục hơn một chút) để cuộn mượt 60fps. */
+/* ---------- Bề mặt ---------- */
 .card, .tl-card, .legend, .hero, .search input, .scan {
   background: var(--glass-tint), var(--card-glass);
   border: 0;
@@ -158,27 +139,17 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 }
 .dialog, .tabs {
   background: var(--glass-tint), var(--glass);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
   border: 0;
   box-shadow: var(--glass-edge), var(--shadow);
 }
-/* Viền sáng phản quang: gradient mảnh chạy quanh mép */
 .card, .tl-card, .legend, .tabs, .brand, .theme-btn, .scan, .search { position: relative; }
-.no-rim::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 2;
-  background: linear-gradient(140deg, var(--rim-a), var(--rim-b) 32%, var(--rim-b) 62%, color-mix(in srgb, var(--rim-a) 70%, transparent));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
 
 /* ---------- Thanh trên (nav bar) ---------- */
 .topbar { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top); }
 /* Mép cuộn: lớp mờ dần, chỉ hiện khi đã cuộn */
 .topbar::before {
   content: ""; position: absolute; inset: 0 0 -26px 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(color-mix(in srgb, var(--bg) 88%, transparent) 40%, color-mix(in srgb, var(--bg) 50%, transparent) 75%, transparent);
+  background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent));
   opacity: 0; transition: opacity .35s var(--ease);
 }
 .topbar.scrolled::before { opacity: 1; }
@@ -311,7 +282,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 6px 16px 32px; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 1px rgba(0,0,0,.08), 0 8px 22px -8px color-mix(in srgb, var(--brand) 75%, transparent);
 }
 .btn.primary:hover { filter: brightness(1.06) saturate(1.05); }
-.btn.ghost { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.btn.ghost { background: transparent; box-shadow: none; }
 .btn.danger { color: var(--never); }
 .btn.sm { padding: 5px 14px; min-height: 32px; font-size: .86rem; }
 .btn.icon { width: 38px; min-height: 38px; padding: 0; font-size: 1.15rem; }
@@ -342,7 +313,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 6px 16px 32px; }
 .hero {
   border-radius: 32px; padding: 22px;
   display: grid; gap: 18px; position: relative; overflow: hidden; isolation: isolate;
-  background: var(--glass-tint), color-mix(in srgb, var(--orb-1) 30%, var(--glass));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--orb-1) 28%, var(--glass)), color-mix(in srgb, var(--orb-3) 18%, var(--glass)));
   box-shadow: var(--glass-edge), var(--shadow-lg);
 }
 .hero::before {
@@ -676,7 +647,6 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
   padding: 0; border-radius: 34px; width: min(580px, calc(100vw - 16px));
   max-height: calc(100dvh - 24px); color: var(--ink); overflow: auto; overscroll-behavior: contain;
   background: var(--glass-tint), var(--glass-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
   box-shadow: var(--glass-edge), inset 0 0 0 .5px var(--glass-border), var(--shadow-lg);
   scrollbar-width: none;
 }
@@ -684,7 +654,7 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 .dialog[open] { animation: sheetInDesk .5s var(--spring-soft) both; }
 .dialog.settled { animation: none; }
 .dialog.closing { animation: sheetOutDesk .28s var(--ease) both; }
-.dialog::backdrop { background: rgba(0, 0, 0, .28); animation: fadeIn .3s ease both; }
+.dialog::backdrop { background: rgba(0, 0, 0, .4); animation: fadeIn .3s ease both; }
 .dialog.closing::backdrop { animation: fadeOut .28s ease both; }
 @keyframes sheetInDesk { from { opacity: 0; transform: translateY(30px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes sheetOutDesk { to { opacity: 0; transform: translateY(20px) scale(.96); } }
@@ -750,7 +720,7 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 /* ---------- Đọc ảnh sổ khám ---------- */
 .scan {
   display: grid; gap: 10px; padding: 14px; border-radius: 24px;
-  background: var(--glass-tint), linear-gradient(135deg, color-mix(in srgb, var(--orb-1) 24%, transparent), color-mix(in srgb, var(--orb-3) 24%, transparent));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--orb-1) 18%, var(--glass-strong)), color-mix(in srgb, var(--orb-3) 16%, var(--glass-strong)));
 }
 .scan-head { display: flex; gap: 10px; align-items: flex-start; }
 .scan-ic { font-size: 1.5rem; line-height: 1.2; }
@@ -774,8 +744,7 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 .toast {
   position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); z-index: 60;
   padding: 10px 20px; border-radius: 999px; font-weight: 600; font-size: .9rem;
-  background: rgba(0, 0, 0, .86); color: #fff;
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  background: #111; color: #fff;
   box-shadow: 0 10px 30px -10px rgba(0,0,0,.5);
   max-width: calc(100vw - 32px); transform: translateX(-50%);
   animation: island .6s var(--spring) both;
@@ -797,13 +766,6 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .5s; animation-timing-function: ease; }
 
-/* Không hỗ trợ blur / muốn giảm trong suốt: tăng độ đục để dễ đọc */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root { --glass: rgba(255,255,255,.86); --glass-strong: rgba(255,255,255,.95); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root { --glass: rgba(255,255,255,.9); --glass-strong: rgba(255,255,255,.97); --glass-soft: rgba(255,255,255,.7); }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .chart .line { stroke-dashoffset: 0; }
