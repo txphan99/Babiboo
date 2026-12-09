@@ -163,7 +163,7 @@
       foodState.level = b.dataset.level; renderFoods();
     });
     const q = $("#food-q");
-    q.addEventListener("input", () => { foodState.q = q.value; renderFoods(); });
+    q.addEventListener("input", () => { foodState.q = q.value; renderFoods(true); });
     $("#food-clear").addEventListener("click", () => { q.value = ""; foodState.q = ""; renderFoods(); q.focus(); });
     $("#legend-grid").innerHTML = LEVEL_ORDER.map((lv) => {
       const L = window.FOOD_LEVELS[lv];
@@ -171,7 +171,8 @@
     }).join("");
   }
 
-  function renderFoods() {
+  function renderFoods(typing) {
+    $("#food-results").classList.toggle("typing", !!typing);
     const nq = norm(foodState.q);
     const tokens = nq ? nq.split(" ").filter(Boolean) : [];
     $("#food-clear").hidden = !foodState.q;
@@ -205,7 +206,7 @@
       return;
     }
     const byLevel = {};
-    list.sort((a, b) => b.s - a.s || a.f.name.localeCompare(b.f.name, "vi"));
+    list.sort((a, b) => b.s - a.s || (nq ? a.f.name.localeCompare(b.f.name, "vi") : a.f.id - b.f.id));
     list.forEach(({ f }) => (byLevel[f.level] = byLevel[f.level] || []).push(f));
     const order = nq ? LEVEL_ORDER.slice().sort((a, b) => maxScore(b) - maxScore(a)) : LEVEL_ORDER;
     function maxScore(lv) { const it = list.find(({ f }) => f.level === lv); return it ? it.s : -1; }
@@ -214,13 +215,13 @@
       const L = window.FOOD_LEVELS[lv];
       return `<section class="level-section">
         <div class="level-head lvbg-${lv}"><span>${LEVEL_ICON[lv]} ${esc(L.label)}</span><span class="desc">${esc(L.desc)}</span><span class="n">${byLevel[lv].length}</span></div>
-        <div class="food-grid">${byLevel[lv].map((f) => foodCard(f, nq)).join("")}</div>
+        <div class="food-grid">${byLevel[lv].map((f, i) => foodCard(f, nq, i)).join("")}</div>
       </section>`;
     }).join("");
   }
-  function foodCard(f, nq) {
+  function foodCard(f, nq, i = 0) {
     const showAlias = nq && !f.nName.includes(nq) && f.nAlias.includes(nq);
-    return `<article class="food ${f.level}">
+    return `<article class="food ${f.level}" style="--i:${Math.min(i, 14)}">
       <div class="food-top">
         <div><div class="food-name">${highlight(f.name, nq)}</div><div class="food-group">${esc(window.FOOD_GROUPS[f.group])}</div></div>
         <span class="badge ${f.level}">${esc(window.FOOD_LEVELS[f.level].short)}</span>
@@ -327,20 +328,34 @@
         </div>
       </div>
 
-      <div class="grid grid-2" style="margin-top:14px">
-        <div class="card">${babyCardHtml(w)}</div>
+      <div class="grid grid-2" style="margin-top:16px">
+        <div class="card rise" style="--i:1" id="baby-card">${babyCardHtml(w)}</div>
         <div class="grid">
-          <div class="card">
+          <div class="card rise" style="--i:2">
             <div class="card-title"><h2>📅 Lịch khám sắp tới</h2><a class="btn sm" href="#schedule">Xem lịch</a></div>
             <div class="next">${nextItems.length ? nextItems.join("") : `<div class="empty">Không còn mốc khám nào phía trước.</div>`}</div>
           </div>
-          <div class="card">
+          <div class="card rise" style="--i:3">
             <div class="card-title"><h2>📋 Lần khám gần nhất</h2><a class="btn sm" href="#visits">Sổ khám</a></div>
             ${latest ? latestHtml(latest) : `<div class="empty"><span class="big-emoji">📝</span>Chưa có lần khám nào.<br><button class="btn primary sm" type="button" data-action="add-visit" style="margin-top:10px">+ Ghi lần khám</button></div>`}
           </div>
         </div>
       </div>
-      <div class="card" style="margin-top:14px">${quickSearchHtml()}</div>`;
+      <div class="card rise" style="--i:4;margin-top:16px">${quickSearchHtml()}</div>`;
+    countUp($(".hero-week .big", el), w);
+  }
+
+  /* Số tuần đếm dần lên cho mượt */
+  function countUp(node, to) {
+    if (!node || !(to > 0) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const dur = 900, t0 = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    node.textContent = "0";
+    requestAnimationFrame(step);
   }
 
   function fmtWeekRange(m) {
@@ -443,7 +458,7 @@
       }
       const cls = st ? [st.key, t > st.r.end ? "past" : ""].join(" ") : "";
       const dot = st && st.key === "done" ? "✓" : i + 1;
-      return `<li class="tl-item ${cls}">
+      return `<li class="tl-item ${cls}" style="--i:${i}">
         <span class="tl-dot">${dot}</span>
         <div class="tl-card">
           <div class="tl-head">
@@ -513,11 +528,11 @@
       </div>`;
     }
 
-    const list = visits.length ? visits.map((v) => {
+    const list = visits.length ? visits.map((v, idx) => {
       const t = parseD(v.date);
       const ga = gaDaysAt(t);
       const next = parseD(v.nextDate);
-      return `<article class="card visit">
+      return `<article class="card visit rise" style="--i:${Math.min(idx, 8)}">
         <div class="visit-head">
           <div>
             <div class="visit-date">${t != null ? `${WEEKDAY[new Date(t).getUTCDay()]}, ${fmt(t)}` : "—"} <span class="pill">${gaText(ga)}</span></div>
@@ -763,8 +778,12 @@
     const wk = e.target.closest("[data-week]");
     if (wk) {
       const cur = Math.floor(gaDaysAt(today()) / 7);
+      const prev = viewWeek;
       viewWeek = wk.dataset.week === "now" ? Math.max(4, Math.min(40, cur)) : Math.max(4, Math.min(40, viewWeek + Number(wk.dataset.week)));
-      renderHome();
+      const card = $("#baby-card");
+      if (card && prev !== viewWeek) {
+        card.innerHTML = `<div class="swap" style="--dir:${viewWeek > prev ? 16 : -16}px">${babyCardHtml(cur)}</div>`;
+      }
       return;
     }
     const q = e.target.closest("[data-quick]");
