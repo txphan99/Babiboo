@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Babiboo – Cẩm nang thai kỳ</title>
+  <meta name="description" content="Tra cứu thực phẩm bà bầu ăn được, ăn ít, không nên và tuyệt đối không ăn; theo dõi tuần thai, lịch khám và sổ khám thai.">
+  <meta name="theme-color" content="#e8618c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%B0%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#home" aria-label="Babiboo – trang chủ">
+        <span class="brand-mark" aria-hidden="true">🤰</span>
+        <span class="brand-name">Babiboo</span>
+      </a>
+      <nav class="tabs" aria-label="Điều hướng chính">
+        <a href="#home" data-tab="home"><span class="ti" aria-hidden="true">🏠</span><span>Tổng quan</span></a>
+        <a href="#foods" data-tab="foods"><span class="ti" aria-hidden="true">🥗</span><span>Thực phẩm</span></a>
+        <a href="#schedule" data-tab="schedule"><span class="ti" aria-hidden="true">📅</span><span>Lịch khám</span></a>
+        <a href="#visits" data-tab="visits"><span class="ti" aria-hidden="true">📋</span><span>Sổ khám</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- TỔNG QUAN -->
+    <section id="tab-home" class="tab" data-tab="home" hidden></section>
+
+    <!-- THỰC PHẨM -->
+    <section id="tab-foods" class="tab" data-tab="foods" hidden>
+      <div class="page-head">
+        <h1>Bà bầu ăn gì?</h1>
+        <p class="sub">Tra cứu <b id="food-total"></b> thực phẩm, món ăn và đồ uống theo 4 mức độ an toàn.</p>
+      </div>
+
+      <div class="search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input id="food-q" type="search" autocomplete="off" placeholder="Tìm: cua, sushi, cà phê, rau ngót, dứa…" aria-label="Tìm thực phẩm">
+        <button id="food-clear" class="search-clear" type="button" aria-label="Xoá tìm kiếm" hidden>✕</button>
+      </div>
+
+      <div class="chips" id="level-chips" role="tablist" aria-label="Lọc theo mức độ"></div>
+      <div class="chips chips-scroll" id="group-chips" aria-label="Lọc theo nhóm"></div>
+
+      <p class="result-count" id="food-count" aria-live="polite"></p>
+      <div id="food-results"></div>
+
+      <details class="legend">
+        <summary>Các mức độ nghĩa là gì?</summary>
+        <div class="legend-grid" id="legend-grid"></div>
+        <p class="muted small">Nguyên tắc chung: <b>ăn chín, uống sôi</b>, rửa rau quả thật kỹ, hạn chế đồ ăn ngoài hàng không rõ vệ sinh. Mỗi người có tình trạng sức khoẻ khác nhau (tiểu đường thai kỳ, dị ứng, doạ sảy…) — hãy hỏi bác sĩ của bạn.</p>
+      </details>
+    </section>
+
+    <!-- LỊCH KHÁM -->
+    <section id="tab-schedule" class="tab" data-tab="schedule" hidden></section>
+
+    <!-- SỔ KHÁM -->
+    <section id="tab-visits" class="tab" data-tab="visits" hidden></section>
+  </main>
+
+  <footer class="footer">
+    <p>Thông tin chỉ mang tính tham khảo, tổng hợp từ khuyến cáo của WHO, NHS, FDA và Bộ Y tế — không thay thế tư vấn của bác sĩ.</p>
+    <p>Dữ liệu thai kỳ bạn nhập chỉ lưu trên trình duyệt của thiết bị này. Babiboo 💗</p>
+  </footer>
+
+  <!-- Hộp thoại: thông tin thai kỳ -->
+  <dialog id="dlg-profile" class="dialog">
+    <form id="form-profile" method="dialog">
+      <h2>Thông tin thai kỳ</h2>
+      <label class="field">
+        <span>Tên mẹ (không bắt buộc)</span>
+        <input name="name" type="text" maxlength="40" placeholder="Ví dụ: Lan">
+      </label>
+      <fieldset class="field">
+        <legend>Tính tuổi thai theo</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="lmp" checked> Ngày đầu kỳ kinh cuối</label>
+          <label><input type="radio" name="mode" value="edd"> Ngày dự sinh</label>
+        </div>
+      </fieldset>
+      <label class="field" data-mode="lmp">
+        <span>Ngày đầu tiên của kỳ kinh cuối</span>
+        <input name="lmp" type="date">
+      </label>
+      <label class="field" data-mode="edd" hidden>
+        <span>Ngày dự sinh (theo siêu âm hoặc bác sĩ)</span>
+        <input name="edd" type="date">
+      </label>
+      <p class="muted small" id="profile-preview"></p>
+      <div class="row2">
+        <label class="field">
+          <span>Chiều cao (cm)</span>
+          <input name="height" type="number" min="120" max="210" step="0.5" inputmode="decimal" placeholder="vd: 158">
+        </label>
+        <label class="field">
+          <span>Cân nặng trước mang thai (kg)</span>
+          <input name="preWeight" type="number" min="30" max="200" step="0.1" inputmode="decimal" placeholder="vd: 50">
+        </label>
+      </div>
+      <p class="form-error" id="profile-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" data-close>Huỷ</button>
+        <button type="submit" class="btn primary" value="save">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hộp thoại: lần khám -->
+  <dialog id="dlg-visit" class="dialog">
+    <form id="form-visit" method="dialog">
+      <h2 id="visit-title">Thêm lần khám</h2>
+      <div class="row2">
+        <label class="field">
+          <span>Ngày khám *</span>
+          <input name="date" type="date" required>
+        </label>
+        <div class="field">
+          <span>Tuổi thai lúc khám</span>
+          <output id="visit-ga" class="ga-out">—</output>
+        </div>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span>Nơi khám</span>
+          <input name="place" type="text" maxlength="80" placeholder="Bệnh viện / phòng khám">
+        </label>
+        <label class="field">
+          <span>Bác sĩ</span>
+          <input name="doctor" type="text" maxlength="60" placeholder="BS. …">
+        </label>
+      </div>
+      <div class="row3">
+        <label class="field">
+          <span>Cân nặng mẹ (kg)</span>
+          <input name="momWeight" type="number" min="30" max="200" step="0.1" inputmode="decimal">
+        </label>
+        <label class="field">
+          <span>Huyết áp tâm thu</span>
+          <input name="bpSys" type="number" min="60" max="220" inputmode="numeric" placeholder="vd: 110">
+        </label>
+        <label class="field">
+          <span>Huyết áp tâm trương</span>
+          <input name="bpDia" type="number" min="30" max="150" inputmode="numeric" placeholder="vd: 70">
+        </label>
+      </div>
+      <div class="row2">
+        <label class="field">
+          <span>Tim thai (lần/phút)</span>
+          <input name="fhr" type="number" min="60" max="220" inputmode="numeric" placeholder="vd: 140">
+        </label>
+        <label class="field">
+          <span>Cân nặng ước tính của bé (g)</span>
+          <input name="efw" type="number" min="1" max="6000" inputmode="numeric" placeholder="vd: 650">
+        </label>
+      </div>
+      <label class="field">
+        <span>Kết quả siêu âm / xét nghiệm</span>
+        <textarea name="tests" rows="3" maxlength="2000" placeholder="Ví dụ: Độ mờ da gáy 1.2 mm, Double test nguy cơ thấp…"></textarea>
+      </label>
+      <label class="field">
+        <span>Lời dặn của bác sĩ / ghi chú</span>
+        <textarea name="notes" rows="3" maxlength="2000" placeholder="Thuốc, vi chất cần uống, điều cần lưu ý…"></textarea>
+      </label>
+      <label class="field">
+        <span>Ngày hẹn tái khám</span>
+        <input name="nextDate" type="date">
+      </label>
+      <p class="form-error" id="visit-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" data-close>Huỷ</button>
+        <button type="submit" class="btn primary" value="save">Lưu lần khám</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/foods.js"></script>
+  <script src="js/pregnancy.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

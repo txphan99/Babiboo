@@ -1,0 +1,42 @@
+# Babiboo 🤰 – Cẩm nang thai kỳ
+
+Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
+
+- **Bà bầu ăn gì?** – tra cứu khoảng 270 thực phẩm, món ăn, đồ uống, thảo dược, chia 4 mức:
+  - ✅ **Ăn được** · ⚠️ **Ăn ít** · 🚫 **Không nên ăn** · ⛔ **Tuyệt đối không**
+  - Thanh tìm kiếm gõ có dấu hoặc không dấu (`rau ngot`, `ca phe`…), lọc theo mức độ và nhóm thực phẩm.
+- **Tổng quan** – tuổi thai hôm nay, ngày dự sinh, tiến độ thai kỳ, kích thước và sự phát triển của bé theo từng tuần (4–40).
+- **Lịch khám** – chu kỳ khám định kỳ và 11 mốc khám/xét nghiệm quan trọng (độ mờ da gáy, hình thái học, tiểu đường thai kỳ, GBS…) tính theo ngày cụ thể; đánh dấu mốc đã khám.
+- **Sổ khám** – ghi từng lần khám (cân nặng mẹ, huyết áp, tim thai, cân nặng ước tính của bé, kết quả, lời dặn, ngày hẹn tái khám), biểu đồ tăng cân so với khuyến nghị theo BMI và biểu đồ cân nặng bé; xuất/nhập file JSON để sao lưu.
+
+Dữ liệu cá nhân chỉ lưu trong `localStorage` của trình duyệt, không gửi đi đâu.
+
+## Chạy thử trên máy
+
+Mở thẳng `index.html`, hoặc chạy một server tĩnh bất kỳ:
+
+```bash
+python3 -m http.server 8000
+```
+
+## Cấu trúc
+
+| File | Nội dung |
+| --- | --- |
+| `index.html` | Khung trang, hộp thoại nhập liệu |
+| `css/style.css` | Giao diện (sáng/tối, mobile trước) |
+| `js/foods.js` | Dữ liệu thực phẩm – thêm/sửa món tại đây |
+| `js/pregnancy.js` | Dữ liệu từng tuần thai, mốc khám, khuyến nghị tăng cân |
+| `js/app.js` | Logic ứng dụng |
+
+Thêm một thực phẩm: thêm một dòng vào `window.FOODS` trong `js/foods.js`:
+
+```js
+["Tên món", "tên gọi khác, tiếng Anh", "nhom", "ok|limit|avoid|never", "Lý do", "Lời khuyên"],
+```
+
+## Triển khai
+
+Trang được phục vụ bằng **GitHub Pages** từ nhánh `main` (thư mục gốc).
+
+> ⚠️ Thông tin chỉ mang tính tham khảo, tổng hợp từ khuyến cáo của WHO, NHS, FDA/EPA, ACOG và Bộ Y tế. Không thay thế tư vấn của bác sĩ.
