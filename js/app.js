@@ -105,7 +105,55 @@
     });
     render(tab);
     window.scrollTo({ top: 0 });
+    moveLens();
+    onScroll();
   }
+
+  /* ---------- Kiểu iOS 26: giọt kính, thanh tab thu nhỏ, tiêu đề thu gọn ---------- */
+  const tabsEl = $(".tabs");
+  const lens = $(".tab-lens");
+  function moveLens(noAnim) {
+    const a = $(".tabs a.active");
+    if (!a || !lens) return;
+    if (noAnim) tabsEl.classList.add("no-anim");
+    lens.style.width = a.offsetWidth + "px";
+    lens.style.setProperty("--lx", a.offsetLeft + "px");
+    if (noAnim) requestAnimationFrame(() => requestAnimationFrame(() => tabsEl.classList.remove("no-anim")));
+  }
+  // Nhấn giữ: giọt kính phồng lên rồi trượt tới tab được chọn
+  $$(".tabs a").forEach((a) => {
+    a.addEventListener("pointerdown", () => {
+      tabsEl.classList.add("pressing");
+      lens.style.width = a.offsetWidth + "px";
+      lens.style.setProperty("--lx", a.offsetLeft + "px");
+    });
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
+    tabsEl.addEventListener(ev, () => { tabsEl.classList.remove("pressing"); if (ev !== "pointerup") moveLens(); }));
+  window.addEventListener("resize", () => moveLens(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveLens(true));
+
+  let lastY = 0, ticking = false;
+  const navTitle = $("#nav-title");
+  function onScroll() {
+    const y = window.scrollY;
+    const b = document.body;
+    b.classList.toggle("scrolled", y > 4);
+    if (y < 80 || y < lastY - 6) b.classList.remove("tabbar-min");
+    else if (y > lastY + 6) b.classList.add("tabbar-min");
+    lastY = y;
+    const sec = $(".tab:not([hidden])");
+    const h = sec && (sec.querySelector(".page-head h1") || sec.querySelector(".hero-week, .welcome h1"));
+    const t = $(".tabs a.active span:last-child");
+    if (navTitle) navTitle.textContent = (sec && sec.querySelector(".page-head h1") ? sec.querySelector(".page-head h1").textContent : t ? t.textContent : "").trim();
+    const collapsed = h ? h.getBoundingClientRect().bottom < 64 : y > 60;
+    b.classList.toggle("title-collapsed", collapsed);
+  }
+  window.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { onScroll(); ticking = false; });
+  }, { passive: true });
   function render(tab) {
     if (tab === "home") renderHome();
     else if (tab === "foods") renderFoods();
@@ -701,7 +749,7 @@
     };
     save();
     viewWeek = null;
-    dlgProfile.close();
+    closeSheet(dlgProfile);
     toast("Đã lưu thông tin thai kỳ");
     render(currentTab());
   });
@@ -835,13 +883,66 @@
     if (editingId) state.visits = state.visits.map((x) => (x.id === editingId ? v : x));
     else state.visits.push(v);
     save();
-    dlgVisit.close();
+    closeSheet(dlgVisit);
     toast(editingId ? "Đã cập nhật lần khám" : "Đã thêm lần khám");
     render(currentTab());
   });
 
-  $$("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
-  $$("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+  $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeSheet(b.closest("dialog"))));
+  $$("dialog").forEach((d) => {
+    d.addEventListener("click", (e) => { if (e.target === d) closeSheet(d); });
+    d.addEventListener("cancel", (e) => { e.preventDefault(); closeSheet(d); });
+    setupSheetDrag(d);
+    // Sau khi trượt lên xong thì "đứng yên" để kéo/thả không làm chạy lại hiệu ứng mở
+    d.addEventListener("animationend", (e) => { if (e.target === d && /^sheetIn/.test(e.animationName)) d.classList.add("settled"); });
+  });
+
+  /* Đóng bảng trượt có hiệu ứng (giống iOS) */
+  function closeSheet(d) {
+    if (!d || !d.open || d.classList.contains("closing")) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { d.close(); return; }
+    d.classList.remove("snap", "dragging");
+    d.classList.add("closing");
+    const done = () => { d.classList.remove("closing", "settled"); d.style.transform = ""; d.style.removeProperty("--drag"); d.close(); };
+    d.addEventListener("animationend", done, { once: true });
+    setTimeout(() => { if (d.classList.contains("closing")) done(); }, 400);
+  }
+  // Vuốt thanh tiêu đề bảng xuống để đóng (mobile)
+  function setupSheetDrag(d) {
+    const head = d.querySelector(".sheet-head");
+    if (!head) return;
+    let startY = null, dy = 0, t0 = 0;
+    head.addEventListener("pointerdown", (e) => {
+      if (window.innerWidth >= 760 || e.target.closest("button")) return;
+      startY = e.clientY; dy = 0; t0 = performance.now();
+      head.setPointerCapture(e.pointerId);
+      d.classList.add("dragging");
+    });
+    head.addEventListener("pointermove", (e) => {
+      if (startY == null) return;
+      dy = e.clientY - startY;
+      const off = dy > 0 ? dy : dy / 6; // kéo lên bị "nặng" như cao su
+      d.style.transform = `translateY(${off}px)`;
+    });
+    const end = () => {
+      if (startY == null) return;
+      startY = null;
+      d.classList.remove("dragging");
+      const fast = dy > 40 && dy / (performance.now() - t0) > 0.5;
+      if (dy > 120 || fast) {
+        d.style.setProperty("--drag", dy + "px");
+        d.style.transform = "";
+        closeSheet(d);
+      } else {
+        d.classList.add("snap");
+        d.style.transform = "";
+        setTimeout(() => d.classList.remove("snap"), 460);
+      }
+    };
+    head.addEventListener("pointerup", end);
+    head.addEventListener("pointercancel", end);
+  }
 
   /* ---------- Xuất / nhập ---------- */
   function exportData() {
@@ -953,7 +1054,7 @@
     b.setAttribute("aria-label", dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối");
     b.title = dark ? "Giao diện sáng" : "Giao diện tối";
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#150e12" : "#fff4f1");
+    if (meta) meta.setAttribute("content", dark ? "#0b0a0d" : "#f4eef3");
   }
   $("#theme-btn").addEventListener("click", () => {
     const next = effectiveTheme() === "dark" ? "light" : "dark";
@@ -961,6 +1062,7 @@
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
       syncThemeUi();
+      moveLens(true);
     };
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (document.startViewTransition && !reduce) document.startViewTransition(apply);
@@ -976,4 +1078,5 @@
 
   setupFoods();
   showTab();
+  moveLens(true);
 })();

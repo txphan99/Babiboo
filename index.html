@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Babiboo – Cẩm nang thai kỳ</title>
   <meta name="description" content="Tra cứu thực phẩm bà bầu ăn được, ăn ít, không nên và tuyệt đối không ăn; theo dõi tuần thai, lịch khám và sổ khám thai.">
-  <meta name="theme-color" content="#e8618c">
+  <meta name="theme-color" content="#f6eef2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Babiboo">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%B0%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script>
     /* Áp dụng giao diện sáng/tối đã chọn trước khi vẽ trang để không bị nháy */
@@ -23,15 +26,17 @@
         <span class="brand-mark" aria-hidden="true">🤰</span>
         <span class="brand-name">Babiboo</span>
       </a>
+      <div class="nav-title" id="nav-title" aria-hidden="true"></div>
       <nav class="tabs" aria-label="Điều hướng chính">
-        <a href="#home" data-tab="home"><span class="ti" aria-hidden="true">🏠</span><span>Tổng quan</span></a>
-        <a href="#foods" data-tab="foods"><span class="ti" aria-hidden="true">🥗</span><span>Thực phẩm</span></a>
-        <a href="#schedule" data-tab="schedule"><span class="ti" aria-hidden="true">📅</span><span>Lịch khám</span></a>
-        <a href="#visits" data-tab="visits"><span class="ti" aria-hidden="true">📋</span><span>Sổ khám</span></a>
+        <span class="tab-lens" aria-hidden="true"></span>
+        <a href="#home" data-tab="home"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8V19a1.8 1.8 0 0 1-1.8 1.8H15v-6h-6v6H5.3A1.8 1.8 0 0 1 3.5 19z"/></svg><span>Tổng quan</span></a>
+        <a href="#foods" data-tab="foods"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7.2a2 2 0 0 0 2 2V21M5 3v5.5A2 2 0 0 0 7 10.5a2 2 0 0 0 2-2V3"/><path d="M17.5 21V3.2c-2.3.9-3.6 3.6-3.6 7.3v3.3h3.6"/></svg><span>Thực phẩm</span></a>
+        <a href="#schedule" data-tab="schedule"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/></svg><span>Lịch khám</span></a>
+        <a href="#visits" data-tab="visits"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="3"/><path d="M9.2 4.5V3.6c0-.6.4-1 1-1h3.6c.6 0 1 .4 1 1v.9M9 10.5h6M9 14.5h4"/></svg><span>Sổ khám</span></a>
       </nav>
       <button class="theme-btn" id="theme-btn" type="button" aria-label="Chuyển giao diện sáng/tối" title="Chuyển sáng/tối">
-        <span class="theme-ic sun" aria-hidden="true">☀️</span>
-        <span class="theme-ic moon" aria-hidden="true">🌙</span>
+        <svg class="theme-ic sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        <svg class="theme-ic moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>
       </button>
     </div>
   </header>
@@ -81,7 +86,7 @@
   <!-- Hộp thoại: thông tin thai kỳ -->
   <dialog id="dlg-profile" class="dialog">
     <form id="form-profile" method="dialog">
-      <h2>Thông tin thai kỳ</h2>
+      <div class="sheet-head"><span class="grabber" aria-hidden="true"></span><div class="sheet-bar"><button type="button" class="btn icon sheet-btn" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h2>Thông tin thai kỳ</h2><button type="submit" class="btn icon primary sheet-btn" aria-label="Lưu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
       <div class="mom-id" id="profile-mom"></div>
       <fieldset class="field">
         <legend>Tính tuổi thai theo</legend>
@@ -111,8 +116,7 @@
       </div>
       <p class="form-error" id="profile-error" hidden></p>
       <div class="dialog-actions">
-        <button type="button" class="btn ghost" data-close>Huỷ</button>
-        <button type="submit" class="btn primary" value="save">Lưu</button>
+        <button type="submit" class="btn primary block" value="save">Lưu</button>
       </div>
     </form>
   </dialog>
@@ -120,7 +124,7 @@
   <!-- Hộp thoại: lần khám -->
   <dialog id="dlg-visit" class="dialog">
     <form id="form-visit" method="dialog">
-      <h2 id="visit-title">Thêm lần khám</h2>
+      <div class="sheet-head"><span class="grabber" aria-hidden="true"></span><div class="sheet-bar"><button type="button" class="btn icon sheet-btn" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h2 id="visit-title">Thêm lần khám</h2><button type="submit" class="btn icon primary sheet-btn" aria-label="Lưu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
       <div class="scan" id="scan">
         <div class="scan-head">
           <span class="scan-ic" aria-hidden="true">📷</span>
@@ -215,8 +219,7 @@
       </label>
       <p class="form-error" id="visit-error" hidden></p>
       <div class="dialog-actions">
-        <button type="button" class="btn ghost" data-close>Huỷ</button>
-        <button type="submit" class="btn primary" value="save">Lưu lần khám</button>
+        <button type="submit" class="btn primary block" value="save">Lưu lần khám</button>
       </div>
     </form>
   </dialog>
