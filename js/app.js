@@ -95,44 +95,67 @@
   /* ---------------- Điều hướng tab ---------------- */
   const TABS = ["home", "foods", "schedule", "visits"];
   function currentTab() { const h = location.hash.replace("#", "").split("?")[0]; return TABS.includes(h) ? h : "home"; }
-  function showTab() {
+  // Chuyển tab: viên chọn trượt NGAY, nội dung nặng được vẽ sau 2 khung hình
+  // để hiệu ứng trượt đã chạy trên GPU trước khi trình duyệt bận dựng trang.
+  let renderJob = 0, renderTimer = 0, renderSeq = 0, paintedSeq = -1;
+  function showTab(sync) {
     const tab = currentTab();
-    $$(".tab").forEach((s) => { s.hidden = s.dataset.tab !== tab; });
     $$(".tabs a").forEach((a) => {
       const on = a.dataset.tab === tab;
       a.classList.toggle("active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    render(tab);
-    window.scrollTo({ top: 0, behavior: "instant" });
     moveLens();
-    onScroll();
-    watchTitle();
+    cancelAnimationFrame(renderJob);
+    clearTimeout(renderTimer);
+    const job = ++renderSeq;
+    const paint = () => {
+      if (job !== renderSeq || paintedSeq === job) return;
+      paintedSeq = job;
+      $$(".tab").forEach((s) => { s.hidden = s.dataset.tab !== tab; });
+      render(tab);
+      window.scrollTo({ top: 0, behavior: "instant" });
+      onScroll();
+      watchTitle();
+    };
+    if (sync === true) paint();
+    else {
+      renderJob = requestAnimationFrame(() => { renderJob = requestAnimationFrame(paint); });
+      renderTimer = setTimeout(paint, 120); // dự phòng nếu trình duyệt đang hạn chế khung hình
+    }
   }
 
   /* ---------- Kiểu iOS 26: giọt kính, thanh tab thu nhỏ, tiêu đề thu gọn ---------- */
   const tabsEl = $(".tabs");
   const lens = $(".tab-lens");
-  function moveLens(noAnim) {
-    const a = $(".tabs a.active");
-    if (!a || !lens) return;
+  // Đo vị trí các nút 1 lần (và khi đổi kích thước), không đo lại mỗi lần bấm
+  const tabPos = new Map();
+  function measureTabs() { $$(".tabs a").forEach((a) => tabPos.set(a, { l: a.offsetLeft, w: a.offsetWidth })); }
+  let lensAt = null;
+  function placeLens(a, noAnim) {
+    const p = a && tabPos.get(a);
+    if (!p || !lens || lensAt === a) return;
+    lensAt = a;
     if (noAnim) tabsEl.classList.add("no-anim");
-    lens.style.width = a.offsetWidth + "px";
-    lens.style.setProperty("--lx", a.offsetLeft + "px");
+    lens.style.width = p.w + "px";
+    lens.style.setProperty("--lx", p.l + "px");
     if (noAnim) requestAnimationFrame(() => requestAnimationFrame(() => tabsEl.classList.remove("no-anim")));
   }
-  // Nhấn giữ: giọt kính phồng lên rồi trượt tới tab được chọn
+  function moveLens(noAnim) { placeLens($(".tabs a.active"), noAnim); }
+  // Chạm: viên chọn phồng nhẹ và trượt tới tab ngay khi ngón tay chạm xuống
   $$(".tabs a").forEach((a) => {
-    a.addEventListener("pointerdown", () => {
-      tabsEl.classList.add("pressing");
-      lens.style.width = a.offsetWidth + "px";
-      lens.style.setProperty("--lx", a.offsetLeft + "px");
-    });
+    a.addEventListener("pointerdown", () => { tabsEl.classList.add("pressing"); placeLens(a); });
   });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
-    tabsEl.addEventListener(ev, () => { tabsEl.classList.remove("pressing"); if (ev !== "pointerup") moveLens(); }));
-  window.addEventListener("resize", () => moveLens(true));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveLens(true));
+  // Nhấc tay: KHÔNG kéo viên chọn về tab cũ (trước đây gây giật qua lại trên iPhone);
+  // chỉ trả về nếu cuối cùng không chuyển tab (vd. kéo tay ra ngoài).
+  tabsEl.addEventListener("pointerup", () => {
+    tabsEl.classList.remove("pressing");
+    setTimeout(() => moveLens(), 400);
+  });
+  tabsEl.addEventListener("pointercancel", () => { tabsEl.classList.remove("pressing"); moveLens(); });
+  function relayoutTabs() { measureTabs(); lensAt = null; moveLens(true); }
+  window.addEventListener("resize", relayoutTabs);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayoutTabs);
 
   // Cuộn: chỉ đọc scrollY và chỉ đổi class khi trạng thái thật sự thay đổi (không ép tính lại layout)
   let lastY = 0, ticking = false;
@@ -172,7 +195,7 @@
   }
   function render(tab) {
     if (tab === "home") renderHome();
-    else if (tab === "foods") renderFoods();
+    else if (tab === "foods") { if (lastFoodKey !== JSON.stringify(foodState)) renderFoods(); }
     else if (tab === "schedule") renderSchedule();
     else if (tab === "visits") renderVisits();
   }
@@ -242,7 +265,9 @@
     }).join("");
   }
 
+  let lastFoodKey = "";
   function renderFoods(typing) {
+    lastFoodKey = JSON.stringify(foodState);
     $("#food-results").classList.toggle("typing", !!typing);
     const nq = norm(foodState.q);
     const tokens = nq ? nq.split(" ").filter(Boolean) : [];
@@ -1098,7 +1123,9 @@
   syncThemeUi();
 
   setupFoods();
-  showTab();
+  measureTabs();
+  showTab(true);
+  lensAt = null;
   moveLens(true);
 
   /* ---------- Đồng hồ FPS: thêm ?fps vào địa chỉ để đo trên máy thật ---------- */
