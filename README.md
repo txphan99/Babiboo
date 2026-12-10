@@ -2,7 +2,7 @@
 
 Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
 
-- **Bà bầu ăn gì?** – tra cứu khoảng 1.500 thực phẩm, món ăn ba miền và quốc tế, rau rừng, đồ uống, thảo dược, thuốc, chia 4 mức:
+- **Bà bầu ăn gì?** – tra cứu gần 1.600 thực phẩm, món ăn ba miền và quốc tế, rau rừng, đồ uống, thảo dược, thuốc, chia 4 mức:
   - ✅ **Ăn được** · ⚠️ **Ăn ít** · 🚫 **Không nên ăn** · ⛔ **Tuyệt đối không**
   - Thanh tìm kiếm gõ có dấu hoặc không dấu (`rau ngot`, `ca phe`…), lọc theo mức độ và nhóm thực phẩm.
 - **Tổng quan** – tuổi thai hôm nay, ngày dự sinh, tiến độ thai kỳ, kích thước và sự phát triển của bé theo từng tuần (4–40).
