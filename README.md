@@ -2,13 +2,13 @@
 
 Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
 
-- **Bà bầu ăn gì?** – tra cứu khoảng 460 thực phẩm, món ăn, đồ uống, thảo dược, chia 4 mức:
+- **Bà bầu ăn gì?** – tra cứu khoảng 1.500 thực phẩm, món ăn ba miền và quốc tế, rau rừng, đồ uống, thảo dược, thuốc, chia 4 mức:
   - ✅ **Ăn được** · ⚠️ **Ăn ít** · 🚫 **Không nên ăn** · ⛔ **Tuyệt đối không**
   - Thanh tìm kiếm gõ có dấu hoặc không dấu (`rau ngot`, `ca phe`…), lọc theo mức độ và nhóm thực phẩm.
 - **Tổng quan** – tuổi thai hôm nay, ngày dự sinh, tiến độ thai kỳ, kích thước và sự phát triển của bé theo từng tuần (4–40).
 - **Lịch khám** – chu kỳ khám định kỳ và 11 mốc khám/xét nghiệm quan trọng (độ mờ da gáy, hình thái học, tiểu đường thai kỳ, GBS…) tính theo ngày cụ thể; đánh dấu mốc đã khám.
 - **Sổ khám** – ghi từng lần khám (cân nặng mẹ, huyết áp, tim thai, cân nặng ước tính của bé, kết quả, thuốc được kê, lời dặn, ngày hẹn tái khám), biểu đồ tăng cân so với khuyến nghị theo BMI và biểu đồ cân nặng bé; xuất/nhập file JSON để sao lưu.
-  - **📷 Tự điền từ ảnh**: chọn/chụp ảnh phiếu khám, kết quả siêu âm, đơn thuốc → đọc chữ tiếng Việt ngay trên trình duyệt (Tesseract.js) và tự điền các ô, kể cả danh sách thuốc. Cũng có thể dán văn bản.
+  - **📷 Tự điền từ ảnh**: chọn/chụp ảnh phiếu khám, kết quả siêu âm, đơn thuốc → đọc chữ tiếng Việt ngay trên trình duyệt (Tesseract.js) và tự điền các ô. Ảnh được làm phẳng sáng/tối, tăng nét, tự xoay thẳng; chữ sai dấu được sửa theo từ điển y khoa. Đơn thuốc được tách thành bảng: tên thuốc, hoạt chất, liều Sáng/Trưa/Chiều/Tối, cách dùng, số ngày, tổng số lượng (sửa được từng ô). Cũng có thể dán văn bản.
 - **Nút sáng/tối** ở góc trên, ghi nhớ lựa chọn.
 - Thông tin mẹ cố định: **Bùi Mỹ Hạnh**, sinh 10/10/1999 (sửa trong `MOM` ở `js/app.js`).
 
@@ -30,8 +30,9 @@ python3 -m http.server 8000
 | `css/style.css` | Giao diện (sáng/tối, mobile trước) |
 | `js/foods.js` | Dữ liệu thực phẩm – thêm/sửa món tại đây |
 | `js/foods-more.js` | Thực phẩm bổ sung (món Việt, cá, rau, đồ uống, thuốc thường gặp…) |
+| `js/foods-world.js` | Bổ sung lớn: rau rừng/vùng miền, trái cây thế giới, phô mai, món ba miền, món quốc tế, thuốc & thảo dược |
 | `js/pregnancy.js` | Dữ liệu từng tuần thai, mốc khám, khuyến nghị tăng cân |
-| `js/scan.js` | Đọc chữ từ ảnh và phân tích thành các trường lần khám |
+| `js/scan.js` | Đọc chữ từ ảnh (xử lý ảnh, sửa dấu), phân tích thành các trường lần khám và bảng đơn thuốc |
 | `js/app.js` | Logic ứng dụng |
 
 Thêm một thực phẩm: thêm một dòng vào `window.FOODS` trong `js/foods.js`:

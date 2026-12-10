@@ -202,10 +202,12 @@
         <span>Kết quả siêu âm / xét nghiệm</span>
         <textarea name="tests" rows="3" maxlength="2000" placeholder="Ví dụ: Độ mờ da gáy 1.2 mm, Double test nguy cơ thấp…"></textarea>
       </label>
-      <label class="field">
-        <span>💊 Thuốc được kê</span>
-        <textarea name="meds" rows="3" maxlength="2000" placeholder="Mỗi dòng một thuốc: tên – liều – cách dùng&#10;Ví dụ: Elevit 1 viên — uống sau ăn sáng"></textarea>
-      </label>
+      <div class="field">
+        <span>💊 Đơn thuốc</span>
+        <div class="med-editor" id="med-editor"></div>
+        <button type="button" class="btn sm med-add" id="med-add">+ Thêm thuốc</button>
+        <textarea name="meds" hidden></textarea>
+      </div>
       <label class="field">
         <span>Lời dặn của bác sĩ / ghi chú</span>
         <textarea name="notes" rows="3" maxlength="2000" placeholder="Điều cần lưu ý, chế độ ăn, nghỉ ngơi…"></textarea>
@@ -226,6 +228,7 @@
 
   <script src="js/foods.js"></script>
   <script src="js/foods-more.js"></script>
+  <script src="js/foods-world.js"></script>
   <script src="js/pregnancy.js"></script>
   <script src="js/scan.js"></script>
   <script src="js/app.js"></script>

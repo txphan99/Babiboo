@@ -311,13 +311,47 @@
     const order = nq ? LEVEL_ORDER.slice().sort((a, b) => maxScore(b) - maxScore(a)) : LEVEL_ORDER;
     function maxScore(lv) { const it = list.find(({ f }) => f.level === lv); return it ? it.s : -1; }
 
-    box.innerHTML = order.filter((lv) => byLevel[lv]).map((lv) => {
-      const L = window.FOOD_LEVELS[lv];
-      return `<section class="level-section">
-        <div class="level-head lvbg-${lv}"><span>${LEVEL_ICON[lv]} ${esc(L.label)}</span><span class="desc">${esc(L.desc)}</span><span class="n">${byLevel[lv].length}</span></div>
-        <div class="food-grid">${byLevel[lv].map((f, i) => foodCard(f, nq, i)).join("")}</div>
-      </section>`;
-    }).join("");
+    // Danh sách dài (hơn nghìn món): vẽ trước một ít, cuộn tới đâu vẽ thêm tới đó.
+    const seq = [];
+    order.filter((lv) => byLevel[lv]).forEach((lv) => byLevel[lv].forEach((f, i) => seq.push([lv, f, i])));
+    let pos = 0, curLv = null, curGrid = null;
+    box.innerHTML = "";
+    foodMore = (n) => {
+      const end = Math.min(seq.length, pos + n);
+      let buf = "";
+      const flush = () => { if (buf) curGrid.insertAdjacentHTML("beforeend", buf); buf = ""; };
+      for (; pos < end; pos++) {
+        const [lv, f, i] = seq[pos];
+        if (lv !== curLv) {
+          if (curGrid) flush();
+          const L = window.FOOD_LEVELS[lv];
+          box.insertAdjacentHTML("beforeend", `<section class="level-section">
+            <div class="level-head lvbg-${lv}"><span>${LEVEL_ICON[lv]} ${esc(L.label)}</span><span class="desc">${esc(L.desc)}</span><span class="n">${byLevel[lv].length}</span></div>
+            <div class="food-grid"></div></section>`);
+          curGrid = box.lastElementChild.querySelector(".food-grid");
+          curLv = lv;
+        }
+        buf += foodCard(f, nq, i);
+      }
+      flush();
+      if (pos >= seq.length) foodMore = null;
+    };
+    foodMore(60);
+    watchFoodEnd();
+    requestAnimationFrame(foodFill);
+  }
+  let foodMore = null, foodIo = null, foodFill = () => {};
+  function watchFoodEnd() {
+    if (foodIo) return;
+    const s = document.createElement("div");
+    s.className = "food-sentinel";
+    s.setAttribute("aria-hidden", "true");
+    $("#food-results").after(s);
+    const near = () => s.getBoundingClientRect().top < innerHeight + 1400;
+    const fill = () => { if (foodMore && near() && !s.closest("[hidden]")) { foodMore(120); requestAnimationFrame(fill); } };
+    foodFill = fill;
+    foodIo = new IntersectionObserver((es) => { if (es[0].isIntersecting) fill(); }, { rootMargin: "1400px 0px" });
+    foodIo.observe(s);
   }
   function foodCard(f, nq, i = 0) {
     const showAlias = nq && !f.nName.includes(nq) && f.nAlias.includes(nq);
@@ -594,7 +628,7 @@
     const f = num(v.fhr);
     if (f) { const bad = f < 110 || f > 160; out.push(`<span class="metric ${bad ? "warn" : ""}">💓 Tim thai <b>${f}</b> l/p${bad ? " ⚠️" : ""}</span>`); }
     if (num(v.efw)) out.push(`<span class="metric">👶 Bé <b>${fmtNum(num(v.efw), 0)} g</b></span>`);
-    const nMeds = medLines(v).length;
+    const nMeds = medList(v.meds).length;
     if (nMeds) out.push(`<span class="metric">💊 <b>${nMeds}</b> thuốc</span>`);
     if (!out.length) out.push(`<span class="metric muted">Chưa có chỉ số</span>`);
     return out.join("");
@@ -615,7 +649,22 @@
     </div>`;
   }
 
-  function medLines(v) { return String(v.meds || "").split(/\n+/).map((x) => x.trim()).filter(Boolean); }
+  const medList = (str) => (window.BabibooScan ? window.BabibooScan.medsFromText(str) : String(str || "").split(/\n+/).filter(Boolean).map((name) => ({ name })));
+  const MED_TIMES = [["s", "Sáng"], ["tr", "Trưa"], ["c", "Chiều"], ["t", "Tối"]];
+  function medsTableHtml(v) {
+    const list = medList(v.meds);
+    if (!list.length) return "";
+    const structured = list.some((m) => MED_TIMES.some(([k]) => m[k]) || m.qty);
+    if (!structured) return `<div class="visit-text meds"><span class="lbl">💊 Thuốc được kê</span><ul>${list.map((m) => `<li>${esc([m.name, m.use].filter(Boolean).join(" — "))}</li>`).join("")}</ul></div>`;
+    return `<div class="visit-text meds"><span class="lbl">💊 Đơn thuốc (${list.length})</span>
+      <div class="med-table-wrap"><table class="med-table">
+        <thead><tr><th class="mt-name">Thuốc</th>${MED_TIMES.map(([, l]) => `<th>${l}</th>`).join("")}<th class="mt-qty">SL</th></tr></thead>
+        <tbody>${list.map((m, i) => `<tr>
+          <td class="mt-name"><b>${i + 1}. ${esc(m.name || "—")}</b>${m.note ? `<small>${esc(m.note)}</small>` : ""}${m.use || m.days ? `<small class="mt-use">${esc([m.use, m.days ? m.days + " ngày" : ""].filter(Boolean).join(" · "))}</small>` : ""}</td>
+          ${MED_TIMES.map(([k]) => `<td class="mt-dose${m[k] ? " on" : ""}">${m[k] ? esc(m[k]) : "–"}</td>`).join("")}
+          <td class="mt-qty">${esc(m.qty || "")}</td></tr>`).join("")}</tbody>
+      </table></div></div>`;
+  }
 
   function renderVisits() {
     const el = $("#tab-visits");
@@ -666,7 +715,7 @@
         </div>
         <div class="metrics">${metricsHtml(v)}</div>
         ${v.tests ? `<div class="visit-text"><span class="lbl">Kết quả siêu âm / xét nghiệm</span>${esc(v.tests)}</div>` : ""}
-        ${medLines(v).length ? `<div class="visit-text meds"><span class="lbl">💊 Thuốc được kê</span><ul>${medLines(v).map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : ""}
+        ${medsTableHtml(v)}
         ${v.notes ? `<div class="visit-text"><span class="lbl">Lời dặn / ghi chú</span>${esc(v.notes)}</div>` : ""}
         ${next != null ? `<div class="small">📌 Hẹn tái khám: <b>${fmt(next)}</b>${next >= today() ? ` (${relDays(Math.round((next - today()) / DAY))})` : ""}</div>` : ""}
       </article>`;
@@ -816,11 +865,52 @@
     VISIT_FIELDS.forEach((k) => { formVisit[k].value = v && v[k] != null ? v[k] : ""; });
     if (!v) formVisit.date.value = isoOf(today());
     autoFilled = new Set(v ? [] : ["date"]);
+    renderMedEditor(medList(formVisit.meds.value));
     resetScan();
     $("#visit-error").hidden = true;
     syncVisitGa();
     dlgVisit.showModal();
   }
+  /* ---------- Bảng sửa đơn thuốc ---------- */
+  const medEditor = $("#med-editor");
+  function medRowHtml(m, i) {
+    const val = (k) => esc(m[k] || "");
+    return `<div class="med-row">
+      <div class="med-line"><span class="med-no">${i + 1}</span><input data-k="name" value="${val("name")}" placeholder="Tên thuốc, hàm lượng" aria-label="Tên thuốc"><button type="button" class="med-del" aria-label="Xoá thuốc này">✕</button></div>
+      <input data-k="note" value="${val("note")}" placeholder="Hoạt chất / ghi chú (không bắt buộc)" aria-label="Hoạt chất">
+      <div class="med-sched">${MED_TIMES.map(([k, l]) => `<label><span>${l}</span><input data-k="${k}" value="${val(k)}" inputmode="decimal" placeholder="–"></label>`).join("")}</div>
+      <div class="med-meta">
+        <input data-k="use" value="${val("use")}" placeholder="Cách dùng: uống sau ăn" aria-label="Cách dùng">
+        <label><span>Số ngày</span><input data-k="days" value="${val("days")}" inputmode="numeric" placeholder="–"></label>
+        <label><span>Tổng SL</span><input data-k="qty" value="${val("qty")}" placeholder="vd 30 viên"></label>
+      </div>
+    </div>`;
+  }
+  function renderMedEditor(list) {
+    medEditor.innerHTML = list.map(medRowHtml).join("");
+  }
+  function syncMeds() {
+    const rows = $$(".med-row", medEditor).map((r) => {
+      const m = {};
+      $$("[data-k]", r).forEach((inp) => { m[inp.dataset.k] = inp.value.trim(); });
+      return m;
+    });
+    formVisit.meds.value = window.BabibooScan ? window.BabibooScan.medsToText(rows) : rows.map((m) => m.name).filter(Boolean).join("\n");
+    autoFilled.delete("meds");
+  }
+  medEditor.addEventListener("input", syncMeds);
+  medEditor.addEventListener("click", (e) => {
+    const del = e.target.closest(".med-del");
+    if (!del) return;
+    del.closest(".med-row").remove();
+    $$(".med-no", medEditor).forEach((n, i) => { n.textContent = i + 1; });
+    syncMeds();
+  });
+  $("#med-add").addEventListener("click", () => {
+    medEditor.insertAdjacentHTML("beforeend", medRowHtml({}, $$(".med-row", medEditor).length));
+    medEditor.lastElementChild.querySelector("input").focus();
+  });
+
   function syncVisitGa() {
     const t = parseD(formVisit.date.value);
     $("#visit-ga").textContent = t == null ? "—" : lmp() == null ? "Chưa có ngày dự sinh" : gaText(gaDaysAt(t));
@@ -913,6 +1003,10 @@
       filled.push(k);
       el.classList.remove("just-filled"); void el.offsetWidth; el.classList.add("just-filled");
     });
+    if (filled.includes("meds")) {
+      renderMedEditor(medList(formVisit.meds.value));
+      $$(".med-row", medEditor).forEach((r) => r.classList.add("just-filled"));
+    }
     syncVisitGa();
     const nMeds = data.meds ? data.meds.split("\n").length : 0;
     const labels = [...new Set(filled.map((k) => k === "meds" ? `${nMeds} thuốc` : FIELD_LABEL[k] || k))];

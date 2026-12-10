@@ -777,3 +777,38 @@ mark { background: color-mix(in srgb, var(--sys-yellow) 45%, transparent); color
 }
 .fps-meter b { font-size: 18px; }
 .fps-meter.good b { color: #30d158; } .fps-meter.mid b { color: #ffd60a; } .fps-meter.bad b { color: #ff453a; }
+
+/* ===== Đơn thuốc dạng bảng ===== */
+.med-editor { display: grid; gap: 10px; }
+.med-editor:empty { display: none; }
+.med-row { display: grid; gap: 8px; padding: 10px; border-radius: 18px; background: var(--glass-soft); box-shadow: inset 0 0 0 .5px var(--glass-border); }
+.med-row.just-filled { animation: filledGlow 1.6s var(--ease); }
+.med-line { display: grid; grid-template-columns: 26px 1fr 34px; gap: 8px; align-items: center; }
+.med-line input { font-weight: 600; }
+.med-no { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: #fff; background: var(--brand); }
+.med-del { width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.med-del:active { background: var(--never-bg); color: var(--never); }
+.med-sched { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.med-sched label, .med-meta label { display: grid; gap: 3px; min-width: 0; }
+.med-sched label span, .med-meta label span { font-size: .68rem; font-weight: 600; color: var(--muted); text-align: center; text-transform: uppercase; letter-spacing: .02em; }
+.med-sched input { text-align: center; font-weight: 700; padding-left: 4px; padding-right: 4px; }
+.med-meta { display: grid; grid-template-columns: 1fr 72px 96px; gap: 6px; align-items: end; }
+.med-meta label input { text-align: center; padding-left: 4px; padding-right: 4px; }
+@media (max-width: 420px) {
+  .med-meta { grid-template-columns: 1fr 1fr; }
+  .med-meta > input { grid-column: 1 / -1; }
+}
+.med-add { justify-self: start; }
+
+.med-table-wrap { overflow-x: auto; margin: 6px -4px 0; }
+.med-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.med-table th { font-size: .66rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; padding: 4px 3px 6px; text-align: center; border-bottom: .5px solid var(--line); }
+.med-table td { padding: 8px 3px; border-bottom: .5px solid var(--line); text-align: center; vertical-align: top; }
+.med-table tr:last-child td { border-bottom: 0; }
+.med-table .mt-name { text-align: left; width: 100%; padding-left: 4px; }
+.med-table .mt-name b { display: block; font-weight: 650; }
+.med-table .mt-name small { display: block; color: var(--muted); font-size: .76rem; margin-top: 1px; }
+.med-table .mt-use { color: var(--ink) !important; opacity: .8; }
+.med-table .mt-dose { min-width: 34px; color: var(--muted-2); }
+.med-table .mt-dose.on { color: var(--brand-strong); font-weight: 750; font-size: .95rem; }
+.med-table .mt-qty { white-space: nowrap; font-weight: 600; padding-right: 4px; }
