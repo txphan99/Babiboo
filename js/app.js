@@ -12,7 +12,12 @@
   const MOM = { name: "Bùi Mỹ Hạnh", short: "Hạnh", dob: Date.UTC(1999, 9, 10) };
 
   /* ---------------- Lưu trữ ---------------- */
-  function blank() { return { profile: {}, visits: [], done: {} }; }
+  function blank() { return { profile: {}, visits: [], done: {}, supp: {}, taken: {}, nutri: { flags: [] } }; }
+  const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+  function extras(s) {
+    const n = obj(s.nutri);
+    return { supp: obj(s.supp), taken: obj(s.taken), nutri: { flags: Array.isArray(n.flags) ? n.flags.filter((f) => typeof f === "string") : [] } };
+  }
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -23,6 +28,7 @@
         profile: s.profile && typeof s.profile === "object" ? s.profile : {},
         visits: Array.isArray(s.visits) ? s.visits : [],
         done: s.done && typeof s.done === "object" ? s.done : {},
+        ...extras(s),
       };
     } catch (e) { return blank(); }
   }
@@ -93,7 +99,7 @@
   }
 
   /* ---------------- Điều hướng tab ---------------- */
-  const TABS = ["home", "foods", "schedule", "visits"];
+  const TABS = ["home", "foods", "nutri", "schedule", "visits"];
   function currentTab() { const h = location.hash.replace("#", "").split("?")[0]; return TABS.includes(h) ? h : "home"; }
   // Chuyển tab: viên chọn trượt NGAY, nội dung nặng được vẽ sau 2 khung hình
   // để hiệu ứng trượt đã chạy trên GPU trước khi trình duyệt bận dựng trang.
@@ -200,6 +206,7 @@
   function render(tab) {
     if (tab === "home") renderHome();
     else if (tab === "foods") { if (lastFoodKey !== JSON.stringify(foodState)) renderFoods(); }
+    else if (tab === "nutri") renderNutri();
     else if (tab === "schedule") renderSchedule();
     else if (tab === "visits") renderVisits();
   }
@@ -436,7 +443,7 @@
     const nextItems = [];
     if (appt) {
       const v = appt.v;
-      nextItems.push(`<div class="next-item">${dateBadge(appt.t)}<div><b>Lịch hẹn tái khám</b><div class="when">${relDays(Math.round((appt.t - t) / DAY))} · ${gaText(gaDaysAt(appt.t))}${v.place ? " · " + esc(v.place) : ""}</div></div></div>`);
+      nextItems.push(`<div class="next-item">${dateBadge(appt.t)}<div><b>Lịch hẹn tái khám${v.nextTime ? " · " + esc(v.nextTime) : ""}</b><div class="when">${relDays(Math.round((appt.t - t) / DAY))} · ${gaText(gaDaysAt(appt.t))}${v.place ? " · " + esc(v.place) : ""}</div><button class="btn sm remind-btn" type="button" data-remind="${esc(v.id)}">🔔 Thêm nhắc vào Lịch</button></div></div>`);
     }
     nexts.forEach(({ m, st }) => {
       const when = st.key === "now" ? `Đang trong khung, đến hết ${fmt(st.r.end)}` : `Từ ${fmt(st.r.start)} (${st.label})`;
@@ -444,7 +451,11 @@
     });
 
     const latest = sortedVisits()[0];
-    el.innerHTML = `
+    const apptIn = appt ? Math.round((appt.t - t) / DAY) : null;
+    const banner = appt && apptIn <= 3
+      ? `<div class="alert info remind-banner rise"><span class="rb-ic">🔔</span><div><b>${apptIn === 0 ? "Hôm nay" : apptIn === 1 ? "Ngày mai" : `Còn ${apptIn} ngày nữa`} tái khám${appt.v.nextTime ? " lúc " + esc(appt.v.nextTime) : ""}</b><div class="small">${WEEKDAY[new Date(appt.t).getUTCDay()]}, ${fmt(appt.t)}${appt.v.place ? " · " + esc(appt.v.place) : ""}. Nhớ mang sổ khám và kết quả cũ.</div></div></div>`
+      : "";
+    el.innerHTML = banner + `
       <div class="hero">
         <button class="btn sm hero-edit" type="button" data-action="profile">✏️ Sửa</button>
         <div>
@@ -475,7 +486,11 @@
           </div>
         </div>
       </div>
-      <div class="card rise" style="--i:4;margin-top:16px">${quickSearchHtml()}</div>`;
+      <div class="grid grid-2" style="margin-top:16px">
+        <div class="card rise" style="--i:4" id="today-card">${todayCardHtml()}</div>
+        <div class="card rise" style="--i:5">${todayMenuHtml(days)}</div>
+      </div>
+      <div class="card rise" style="--i:6;margin-top:16px">${quickSearchHtml()}</div>`;
     countUp($(".hero-week .big", el), w);
   }
 
@@ -581,6 +596,7 @@
     const freqHtml = `<div class="card">
       <div class="card-title"><h2>🔁 Chu kỳ khám định kỳ</h2></div>
       <div class="freq">${freq.map((f) => `<div class="freq-item ${f.on ? "current" : ""}"><b>${f.label}</b><span class="small">${f.text}</span>${f.on ? '<br><span class="status now">Bạn đang ở đây</span>' : ""}</div>`).join("")}</div>
+      ${t != null ? `<div class="btn-row" style="margin-top:12px"><button class="btn primary sm" type="button" data-action="remind-all">🔔 Thêm các mốc khám vào Lịch điện thoại</button></div>` : ""}
       ${appt ? `<p class="alert info" style="margin-top:12px">📌 Lịch hẹn tái khám tiếp theo: <b>${WEEKDAY[new Date(appt.t).getUTCDay()]}, ${fmt(appt.t)}</b> (${relDays(Math.round((appt.t - t) / DAY))})${appt.v.place ? " tại " + esc(appt.v.place) : ""}.</p>` : ""}
       <p class="muted small" style="margin-top:10px">Ngoài lịch định kỳ, hãy đi khám ngay khi: ra máu, đau bụng nhiều, ra nước âm đạo, sốt, đau đầu dữ dội, nhìn mờ, phù mặt tay đột ngột, hoặc thai máy ít hẳn đi.</p>
     </div>`;
@@ -717,7 +733,8 @@
         ${v.tests ? `<div class="visit-text"><span class="lbl">Kết quả siêu âm / xét nghiệm</span>${esc(v.tests)}</div>` : ""}
         ${medsTableHtml(v)}
         ${v.notes ? `<div class="visit-text"><span class="lbl">Lời dặn / ghi chú</span>${esc(v.notes)}</div>` : ""}
-        ${next != null ? `<div class="small">📌 Hẹn tái khám: <b>${fmt(next)}</b>${next >= today() ? ` (${relDays(Math.round((next - today()) / DAY))})` : ""}</div>` : ""}
+        ${v.photos ? `<div><button class="btn sm" type="button" data-photos="${esc(v.id)}">📄 Xem ảnh giấy khám (${v.photos})</button></div>` : ""}
+        ${next != null ? `<div class="small next-line">📌 Hẹn tái khám: <b>${fmt(next)}${v.nextTime ? " lúc " + esc(v.nextTime) : ""}</b>${next >= today() ? ` (${relDays(Math.round((next - today()) / DAY))}) <button class="btn sm" type="button" data-remind="${esc(v.id)}">🔔 Nhắc</button>` : ""}</div>` : ""}
       </article>`;
     }).join("") : `<div class="empty"><span class="big-emoji">📝</span>Chưa có lần khám nào. Hãy ghi lại sau mỗi lần đi khám nhé.</div>`;
 
@@ -857,7 +874,7 @@
   const dlgVisit = $("#dlg-visit");
   const formVisit = $("#form-visit");
   let editingId = null;
-  const VISIT_FIELDS = ["date", "place", "doctor", "momWeight", "bpSys", "bpDia", "fhr", "efw", "tests", "meds", "notes", "nextDate"];
+  const VISIT_FIELDS = ["date", "place", "doctor", "momWeight", "bpSys", "bpDia", "fhr", "efw", "tests", "meds", "notes", "nextDate", "nextTime"];
   function openVisit(id) {
     editingId = id || null;
     const v = id ? state.visits.find((x) => x.id === id) : null;
@@ -866,6 +883,9 @@
     if (!v) formVisit.date.value = isoOf(today());
     autoFilled = new Set(v ? [] : ["date"]);
     renderMedEditor(medList(formVisit.meds.value));
+    clearFormPhotos();
+    if (v && v.photos) loadFormPhotos(v.id);
+    $("#next-note").textContent = "Lưu xong có thể thêm vào Lịch điện thoại để được nhắc.";
     resetScan();
     $("#visit-error").hidden = true;
     syncVisitGa();
@@ -920,7 +940,7 @@
   /* ---------- Tự điền từ ảnh / văn bản ---------- */
   let autoFilled = new Set();
   let scanBusy = false;
-  const FIELD_LABEL = { date: "Ngày khám", place: "Nơi khám", doctor: "Bác sĩ", momWeight: "Cân nặng mẹ", bpSys: "Huyết áp", bpDia: "Huyết áp", fhr: "Tim thai", efw: "Cân nặng bé", tests: "Kết quả", meds: "Thuốc", notes: "Lời dặn", nextDate: "Ngày hẹn" };
+  const FIELD_LABEL = { date: "Ngày khám", place: "Nơi khám", doctor: "Bác sĩ", momWeight: "Cân nặng mẹ", bpSys: "Huyết áp", bpDia: "Huyết áp", fhr: "Tim thai", efw: "Cân nặng bé", tests: "Kết quả", meds: "Thuốc", notes: "Lời dặn", nextDate: "Ngày hẹn", nextTime: "Giờ hẹn" };
   formVisit.addEventListener("input", (e) => { if (e.isTrusted && e.target.name) autoFilled.delete(e.target.name); });
 
   function resetScan() {
@@ -952,6 +972,7 @@
     if (!file || scanBusy) return;
     if (!window.BabibooScan) { toast("Chưa tải được bộ đọc chữ"); return; }
     resetScan();
+    addPhotos([file]);
     scanBusy = true;
     const img = $("#scan-img");
     img.dataset.url = URL.createObjectURL(file);
@@ -1025,12 +1046,19 @@
       const raw = formVisit[k].value;
       v[k] = ["momWeight", "bpSys", "bpDia", "fhr", "efw"].includes(k) ? (num(raw) == null ? "" : num(raw)) : raw.trim();
     });
+    v.photos = formPhotos.length;
+    if (photosDirty) savePhotos(v.id, formPhotos.map((x) => x.blob));
+    const oldNext = editingId ? (state.visits.find((x) => x.id === editingId) || {}).nextDate : "";
     if (editingId) state.visits = state.visits.map((x) => (x.id === editingId ? v : x));
     else state.visits.push(v);
     save();
     closeSheet(dlgVisit);
     toast(editingId ? "Đã cập nhật lần khám" : "Đã thêm lần khám");
     render(currentTab());
+    const nt = parseD(v.nextDate);
+    if (nt != null && nt >= today() && v.nextDate !== oldNext) {
+      setTimeout(() => { if (confirm(`Thêm lịch hẹn tái khám ${fmt(nt)} vào Lịch điện thoại để được nhắc trước?`)) remindVisit(v.id); }, 450);
+    }
   });
 
   $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeSheet(b.closest("dialog"))));
@@ -1116,6 +1144,7 @@
             return o;
           }),
           done: d.done && typeof d.done === "object" ? d.done : {},
+          ...extras(d),
         };
         save(); viewWeek = null;
         toast("Đã nhập dữ liệu");
@@ -1124,6 +1153,285 @@
     };
     reader.readAsText(file);
   });
+
+
+  /* ================= DINH DƯỠNG ================= */
+  const N = window.NUTRI;
+  const DAY_LABEL = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  let nutriStage = null, nutriDay = null;
+  function stageIdAt(days) { const w = (days || 0) / 7; return w < 14 ? "t1" : w < 28 ? "t2" : "t3"; }
+  function curStage() { const d = gaDaysAt(today()); if (d == null || d < 0) return null; return d > 294 ? "post" : stageIdAt(d); }
+  function dayIdx(t) { return (new Date(t).getUTCDay() + 6) % 7; }
+
+  function renderNutri() {
+    const el = $("#tab-nutri");
+    const cur = curStage();
+    if (!nutriStage) nutriStage = cur && cur !== "post" ? cur : "t1";
+    if (nutriDay == null) nutriDay = dayIdx(today());
+    const S = N.stages.find((x) => x.id === nutriStage);
+    const flags = state.nutri.flags;
+    const b = bmi(), rule = gainRule();
+    let personal = "";
+    if (b) {
+      personal = b < 18.5 ? "BMI trước mang thai thấp: nên ăn nhỉnh hơn mức gợi ý, ưu tiên đạm và chất béo tốt (cá, trứng, bơ, các loại hạt)."
+        : b >= 25 ? "BMI trước mang thai cao: giữ đúng lượng ăn thêm gợi ý, hạn chế đồ ngọt và chiên rán — không cần 'ăn cho hai người'."
+        : "BMI trước mang thai bình thường: ăn theo đúng lượng gợi ý là đủ.";
+      if (rule) personal += ` Cả thai kỳ nên tăng ${fmtNum(rule.min)}–${fmtNum(rule.maxGain)} kg.`;
+    }
+    const menu = N.menus[nutriStage][nutriDay];
+    const todayI = dayIdx(today());
+    const head = `<div class="page-head"><h1>Dinh dưỡng</h1><p class="sub">Thực đơn mẫu và vi chất cần bổ sung theo từng giai đoạn thai kỳ.</p></div>`;
+    const seg = `<div class="seg" role="tablist" aria-label="Giai đoạn">${N.stages.map((x) => `<button type="button" role="tab" class="seg-btn" data-stage="${x.id}" aria-selected="${x.id === nutriStage}">${esc(x.label)}${x.id === cur ? '<span class="seg-now">bây giờ</span>' : ""}</button>`).join("")}</div>`;
+    const need = `<div class="card">
+      <div class="card-title"><h2>🎯 Nhu cầu ${esc(S.label.toLowerCase())}</h2><span class="muted small">${esc(S.weeks)}</span></div>
+      <p class="need-kcal">${esc(S.kcal)}</p>
+      <div class="kv"><div class="stat"><div class="label">Chất đạm</div><div class="value">${esc(S.protein)}</div></div><div class="stat"><div class="label">Nước</div><div class="value">${esc(S.water)}</div></div></div>
+      <div class="focus">${S.focus.map((f) => `<span class="pill">${esc(f)}</span>`).join("")}</div>
+      ${personal ? `<p class="alert info small">${esc(personal)}</p>` : ""}
+      <ul class="tips">${S.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    </div>`;
+    const menuCard = `<div class="card">
+      <div class="card-title"><h2>🍽️ Thực đơn mẫu</h2><span class="muted small">${esc(S.label)}</span></div>
+      <div class="day-chips">${DAY_LABEL.map((d, i) => `<button type="button" class="chip" data-mday="${i}" aria-pressed="${i === nutriDay}">${d}${i === todayI ? " <small>hôm nay</small>" : ""}</button>`).join("")}</div>
+      <div class="menu-list">${N.meals.map(([k, label, time]) => `<div class="meal"><div class="meal-when"><b>${label}</b><span>${time}</span></div><div class="meal-what">${esc(menu[k])}</div></div>`).join("")}</div>
+      <p class="muted small" style="margin-top:10px">Đổi món tuỳ ý trong cùng nhóm (thịt ↔ cá ↔ trứng ↔ đậu phụ). Thịt, cá, trứng luôn nấu chín kỹ; sữa dùng loại đã tiệt trùng.</p>
+    </div>`;
+    const adjust = `<div class="card">
+      <div class="card-title"><h2>⚙️ Điều chỉnh cho phù hợp</h2></div>
+      <div class="chips">${N.flags.map((f) => `<button type="button" class="chip" data-flag="${f.id}" aria-pressed="${flags.includes(f.id)}">${esc(f.label)}</button>`).join("")}</div>
+      ${flags.length ? N.flags.filter((f) => flags.includes(f.id)).map((f) => `<div class="adjust"><b>${esc(f.label)}</b><ul class="tips">${f.tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("") : `<p class="muted small">Chọn tình trạng của bạn (chọn được nhiều) để xem cách điều chỉnh thực đơn.</p>`}
+    </div>`;
+    const supps = N.supplements.filter((x) => x.stages.includes(nutriStage));
+    const suppCard = `<div class="card">
+      <div class="card-title"><h2>💊 Vi chất cần bổ sung</h2><span class="muted small">${esc(S.label)}</span></div>
+      <div class="supp-list">${supps.map((x) => `<div class="supp${x.core ? " core" : ""}">
+        <div class="supp-top"><span class="supp-ic" aria-hidden="true">${x.emoji}</span><div class="supp-name"><b>${esc(x.name)}</b>${x.core ? ' <span class="pill">Thiết yếu</span>' : ""}<div class="supp-dose">${esc(x.dose)}</div></div>
+          <label class="check supp-on"><input type="checkbox" data-supp="${x.id}" ${state.supp[x.id] ? "checked" : ""} aria-label="Đang uống ${esc(x.name)}"><span class="small">Đang uống</span></label></div>
+        <p class="small">${esc(x.why)}</p><p class="small muted">🕒 ${esc(x.how)}</p>${x.note ? `<p class="small muted">ℹ️ ${esc(x.note)}</p>` : ""}
+      </div>`).join("")}</div>
+      <p class="muted small" style="margin-top:10px">Bật “Đang uống” để có danh sách tick mỗi ngày ở trang Tổng quan.</p>
+    </div>`;
+    const matrix = `<div class="card">
+      <div class="card-title"><h2>🗓️ Bổ sung theo từng giai đoạn</h2></div>
+      <div class="med-table-wrap"><table class="supp-table"><thead><tr><th class="mt-name">Vi chất</th>${N.stageCols.map(([id, l]) => `<th class="${id === cur ? "now" : ""}">${esc(l)}</th>`).join("")}</tr></thead>
+      <tbody>${N.supplements.map((x) => `<tr><td class="mt-name"><b>${esc(x.name)}</b><small>${esc(x.dose)}</small></td>${N.stageCols.map(([id]) => `<td class="${id === cur ? "now" : ""}">${x.stages.includes(id) ? '<span class="sdot">●</span>' : ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <div class="alert warn small" style="margin-top:12px"><b>Không nên tự dùng</b><ul class="tips">${N.avoid.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <p class="muted small" style="margin-top:8px">Liều tham khảo theo WHO và Bộ Y tế. Hỏi bác sĩ trước khi bắt đầu hoặc đổi loại thuốc bổ.</p>
+    </div>`;
+    const counts = { ok: 0, limit: 0, avoid: 0, never: 0 };
+    FOODS.forEach((f) => counts[f.level]++);
+    const eatCard = `<div class="card"><div class="card-title"><h2>🥗 Ăn gì, kiêng gì?</h2><a class="btn sm" href="#foods">Tra cứu</a></div>
+      <div class="lv-links">${LEVEL_ORDER.map((lv) => `<button type="button" class="lv-link lvbg-${lv}" data-golevel="${lv}"><span>${LEVEL_ICON[lv]} ${esc(window.FOOD_LEVELS[lv].label)}</span><b>${counts[lv]}</b></button>`).join("")}</div></div>`;
+    el.innerHTML = head + seg +
+      `<div class="grid grid-2" style="margin-top:14px"><div class="grid">${menuCard}${adjust}</div><div class="grid">${need}${eatCard}</div></div>` +
+      `<div class="grid grid-2" style="margin-top:14px">${suppCard}${matrix}</div>`;
+  }
+
+  /* ---------- Trang chủ: hôm nay ăn gì, uống gì ---------- */
+  function todayMenuHtml(days) {
+    const sid = days != null && days >= 0 && days <= 294 ? stageIdAt(days) : "t1";
+    const m = N.menus[sid][dayIdx(today())];
+    return `<div class="card-title"><h2>🍽️ Hôm nay ăn gì?</h2><a class="btn sm" href="#nutri">Thực đơn</a></div>
+      <div class="menu-list compact">${N.meals.map(([k, label]) => `<div class="meal"><div class="meal-when"><b>${label}</b></div><div class="meal-what">${esc(m[k])}</div></div>`).join("")}</div>`;
+  }
+  function activeMeds(t) {
+    const out = [];
+    state.visits.forEach((v) => {
+      const d0 = parseD(v.date);
+      if (d0 == null) return;
+      medList(v.meds).forEach((m, i) => {
+        const n = parseInt(m.days, 10);
+        if (!(n > 0) || t < d0 || t > d0 + (n - 1) * DAY) return;
+        out.push({ v, m, i, left: Math.round((d0 + (n - 1) * DAY - t) / DAY) });
+      });
+    });
+    return out;
+  }
+  function unitOf(qty) { const m = String(qty || "").match(/[A-Za-zÀ-ỹĐđ]+$/); return m ? m[0].toLowerCase() : ""; }
+  function todayCardHtml() {
+    const t = today(), done = state.taken[isoOf(t)] || {};
+    const groups = [];
+    const meds = activeMeds(t);
+    MED_TIMES.forEach(([k, label]) => {
+      const items = meds.filter(({ m }) => m[k]).map(({ v, m, i, left }) => ({
+        id: `med:${v.id}:${i}:${k}`, text: `${m.name} · ${m[k]} ${unitOf(m.qty)}`.trim(), sub: [m.use, left ? `còn ${left} ngày` : "ngày cuối"].filter(Boolean).join(" · "),
+      }));
+      if (items.length) groups.push({ label, items });
+    });
+    const sup = N.supplements.filter((x) => state.supp[x.id]).map((x) => ({ id: `supp:${x.id}`, text: x.name, sub: x.dose }));
+    if (sup.length) groups.push({ label: "Vi chất mỗi ngày", items: sup });
+    const title = `<div class="card-title"><h2>✅ Hôm nay uống gì?</h2>`;
+    if (!groups.length) return `${title}</div><div class="empty small">Chưa có thuốc hay vi chất nào cần nhắc.<br>Bật “Đang uống” ở tab <a href="#nutri">Dinh dưỡng</a>, hoặc ghi đơn thuốc có số ngày trong <a href="#visits">Sổ khám</a>.</div>`;
+    const all = groups.flatMap((g) => g.items);
+    const got = all.filter((x) => done[x.id]).length;
+    return `${title}<span class="pill ${got === all.length ? "ok" : ""}">${got}/${all.length}</span></div>
+      ${groups.map((g) => `<div class="take-group"><div class="take-when">${esc(g.label)}</div>${g.items.map((x) => `<label class="take${done[x.id] ? " on" : ""}"><input type="checkbox" data-take="${esc(x.id)}" ${done[x.id] ? "checked" : ""}><span class="tick" aria-hidden="true"></span><span class="take-text"><b>${esc(x.text)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></label>`).join("")}</div>`).join("")}`;
+  }
+
+  /* ---------- Nhắc lịch: tạo file .ics để thêm vào Lịch điện thoại (có báo trước) ---------- */
+  const icsEsc = (x) => String(x || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const icsDay = (t) => isoOf(t).replace(/-/g, "");
+  function icsAt(t, minutes) { const d = new Date(t + minutes * 60000); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00`; }
+  function icsEvent(ev) {
+    const L = ["BEGIN:VEVENT", `UID:${ev.uid}@babiboo`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "")}`];
+    let alarms;
+    const tm = /^(\d{1,2}):(\d{2})/.exec(ev.time || "");
+    if (tm) {
+      const mins = +tm[1] * 60 + +tm[2];
+      L.push(`DTSTART:${icsAt(ev.t, mins)}`, `DTEND:${icsAt(ev.t, mins + 60)}`);
+      alarms = ["-P1D", "-PT2H"];
+    } else {
+      L.push(`DTSTART;VALUE=DATE:${icsDay(ev.t)}`, `DTEND;VALUE=DATE:${icsDay(ev.t + DAY)}`);
+      alarms = ["-PT4H", "PT7H"]; // 20:00 hôm trước và 7:00 sáng hôm đó
+    }
+    L.push(`SUMMARY:${icsEsc(ev.title)}`);
+    if (ev.place) L.push(`LOCATION:${icsEsc(ev.place)}`);
+    if (ev.desc) L.push(`DESCRIPTION:${icsEsc(ev.desc)}`);
+    alarms.forEach((a) => L.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(ev.title)}`, `TRIGGER:${a}`, "END:VALARM"));
+    L.push("END:VEVENT");
+    return L;
+  }
+  function openIcs(events, name) {
+    const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Babiboo//VI", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"].concat(...events.map(icsEvent), ["END:VCALENDAR"]).join("\r\n");
+    const url = URL.createObjectURL(new Blob([body], { type: "text/calendar;charset=utf-8" }));
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) location.href = url; // Safari mở hộp "Thêm vào Lịch"
+    else { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(events.length > 1 ? `Đã tạo ${events.length} lịch nhắc — bấm “Thêm tất cả”` : "Bấm “Thêm vào Lịch” để được nhắc trước");
+  }
+  function remindVisit(id) {
+    const v = state.visits.find((x) => x.id === id);
+    const t = v && parseD(v.nextDate);
+    if (t == null) { toast("Lần khám này chưa có ngày hẹn"); return; }
+    const ga = gaDaysAt(t);
+    openIcs([{
+      uid: "visit-" + v.id, t, time: v.nextTime,
+      title: `🤰 Tái khám thai${ga != null && ga >= 0 ? " – " + gaText(ga) : ""}`,
+      place: v.place,
+      desc: ["Mang theo sổ khám thai, kết quả xét nghiệm và đơn thuốc cũ.", v.doctor ? "Bác sĩ: " + v.doctor : "", v.notes ? "Lời dặn: " + v.notes : ""].filter(Boolean).join("\n"),
+    }], `tai-kham-${v.nextDate}.ics`);
+  }
+  function remindAll() {
+    if (lmp() == null) { toast("Cần nhập ngày dự sinh trước"); return; }
+    const t = today();
+    const evs = window.MILESTONES.map((m) => ({ m, st: milestoneStatus(m, t) }))
+      .filter(({ st }) => st.key === "soon" || st.key === "now")
+      .map(({ m, st }) => ({ uid: `${m.id}-${icsDay(lmp())}`, t: Math.max(st.r.start, t + DAY), title: `🤰 ${m.title} (tuần ${fmtWeekRange(m)})`, desc: m.items.join("\n") + `\nKhung thời gian: ${fmt(st.r.start)} – ${fmt(st.r.end)}` }));
+    const appt = upcomingAppointment();
+    if (appt) evs.unshift({ uid: "visit-" + appt.v.id, t: appt.t, time: appt.v.nextTime, title: "🤰 Tái khám thai", place: appt.v.place, desc: "Mang theo sổ khám thai và kết quả cũ." });
+    if (!evs.length) { toast("Không còn mốc khám nào phía trước"); return; }
+    openIcs(evs, "lich-kham-thai.ics");
+  }
+  // Gợi ý ngày hẹn theo chu kỳ khám: 4 tuần/lần đến tuần 28, 2 tuần/lần đến 36, sau đó mỗi tuần
+  $("#next-suggest").addEventListener("click", () => {
+    const d = parseD(formVisit.date.value);
+    if (d == null) { toast("Chọn ngày khám trước"); return; }
+    const ga = gaDaysAt(d);
+    const w = ga == null ? 0 : ga / 7;
+    const gap = w < 28 ? 28 : w < 36 ? 14 : 7;
+    formVisit.nextDate.value = isoOf(d + gap * DAY);
+    autoFilled.delete("nextDate");
+    $("#next-note").textContent = `Theo lịch khám định kỳ: ${gap === 28 ? "4 tuần/lần (đến tuần 28)" : gap === 14 ? "2 tuần/lần (tuần 28–36)" : "mỗi tuần (từ tuần 36)"}. Sửa lại nếu bác sĩ hẹn khác.`;
+  });
+
+  /* ---------- Ảnh giấy khám: lưu trong IndexedDB, chỉ trên máy này ---------- */
+  const PhotoDB = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      if (!window.indexedDB) { rej(new Error("no idb")); return; }
+      const r = indexedDB.open("babiboo-photos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("photos");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => { dbp = null; rej(r.error); };
+    }));
+    const run = (mode, fn) => open().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction("photos", mode);
+      const req = fn(tx.objectStore("photos"));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    }));
+    return {
+      get: (id) => run("readonly", (st) => st.get(id)),
+      put: (id, v) => run("readwrite", (st) => st.put(v, id)),
+      del: (id) => run("readwrite", (st) => st.delete(id)),
+      clear: () => run("readwrite", (st) => st.clear()),
+    };
+  })();
+  let formPhotos = [], photosDirty = false;
+  const strip = $("#photo-strip");
+  function shrinkPhoto(file) {
+    return new Promise((res) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => res(b || file), "image/jpeg", 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+      img.src = url;
+    });
+  }
+  function renderPhotoStrip() {
+    strip.innerHTML = formPhotos.map((x, i) => `<div class="ph"><img src="${x.url}" alt="Ảnh ${i + 1}" data-pview="${i}"><button type="button" class="ph-del" data-pdel="${i}" aria-label="Xoá ảnh ${i + 1}">✕</button></div>`).join("");
+  }
+  async function addPhotos(files) {
+    for (const f of files) {
+      const b = await shrinkPhoto(f);
+      if (b) formPhotos.push({ blob: b, url: URL.createObjectURL(b) });
+    }
+    photosDirty = true;
+    renderPhotoStrip();
+  }
+  function clearFormPhotos() { formPhotos.forEach((x) => URL.revokeObjectURL(x.url)); formPhotos = []; photosDirty = false; renderPhotoStrip(); }
+  async function loadFormPhotos(id) {
+    try {
+      const list = await PhotoDB.get(id);
+      if (Array.isArray(list) && editingId === id && !photosDirty) { formPhotos = list.map((b) => ({ blob: b, url: URL.createObjectURL(b) })); renderPhotoStrip(); }
+    } catch (e) { /* không mở được kho ảnh */ }
+  }
+  function savePhotos(id, blobs) {
+    (blobs.length ? PhotoDB.put(id, blobs) : PhotoDB.del(id)).catch(() => toast("Không lưu được ảnh trên trình duyệt này"));
+  }
+  $("#photo-file").addEventListener("change", (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) addPhotos(fs); });
+  strip.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-pdel]");
+    if (d) { const [x] = formPhotos.splice(+d.dataset.pdel, 1); if (x) URL.revokeObjectURL(x.url); photosDirty = true; renderPhotoStrip(); return; }
+    const v = e.target.closest("[data-pview]");
+    if (v) openViewer(formPhotos.map((x) => x.url), +v.dataset.pview);
+  });
+  const dlgPhoto = $("#dlg-photo");
+  let pvList = [], pvAt = 0, pvOwned = [];
+  function showPv() {
+    $("#pv-img").src = pvList[pvAt] || "";
+    $("#pv-count").textContent = `${pvAt + 1} / ${pvList.length}`;
+    $("#pv-prev").disabled = pvAt <= 0;
+    $("#pv-next").disabled = pvAt >= pvList.length - 1;
+  }
+  function openViewer(urls, at = 0, owned = []) {
+    pvOwned.forEach((u) => URL.revokeObjectURL(u));
+    pvOwned = owned; pvList = urls; pvAt = at;
+    showPv();
+    if (!dlgPhoto.open) dlgPhoto.showModal();
+  }
+  async function viewVisitPhotos(id) {
+    try {
+      const list = await PhotoDB.get(id);
+      if (!Array.isArray(list) || !list.length) { toast("Ảnh không có trên máy này"); return; }
+      const urls = list.map((b) => URL.createObjectURL(b));
+      openViewer(urls, 0, urls);
+    } catch (e) { toast("Không mở được ảnh"); }
+  }
+  $("#pv-prev").addEventListener("click", () => { if (pvAt > 0) { pvAt--; showPv(); } });
+  $("#pv-next").addEventListener("click", () => { if (pvAt < pvList.length - 1) { pvAt++; showPv(); } });
+  $("#pv-close").addEventListener("click", () => dlgPhoto.close());
+  dlgPhoto.addEventListener("click", (e) => { if (e.target === dlgPhoto) dlgPhoto.close(); });
+  dlgPhoto.addEventListener("close", () => { pvOwned.forEach((u) => URL.revokeObjectURL(u)); pvOwned = []; });
 
   /* ---------- Sự kiện chung ---------- */
   document.addEventListener("click", (e) => {
@@ -1134,9 +1442,10 @@
       else if (act === "add-visit") openVisit();
       else if (act === "export") exportData();
       else if (act === "import") $("#import-file").click();
+      else if (act === "remind-all") remindAll();
       else if (act === "reset") {
         if (confirm("Xoá toàn bộ thông tin thai kỳ, lịch khám đã đánh dấu và sổ khám trên máy này? Không thể hoàn tác.")) {
-          state = blank(); save(); viewWeek = null; toast("Đã xoá dữ liệu"); render(currentTab());
+          state = blank(); save(); viewWeek = null; PhotoDB.clear().catch(() => {}); toast("Đã xoá dữ liệu"); render(currentTab());
         }
       }
       return;
@@ -1154,17 +1463,47 @@
     }
     const q = e.target.closest("[data-quick]");
     if (q) { goSearch(q.dataset.quick); return; }
+    const rm = e.target.closest("[data-remind]");
+    if (rm) { remindVisit(rm.dataset.remind); return; }
+    const ph = e.target.closest("[data-photos]");
+    if (ph) { viewVisitPhotos(ph.dataset.photos); return; }
+    const st = e.target.closest("[data-stage]");
+    if (st) { nutriStage = st.dataset.stage; renderNutri(); return; }
+    const md = e.target.closest("[data-mday]");
+    if (md) { nutriDay = +md.dataset.mday; renderNutri(); return; }
+    const fl = e.target.closest("[data-flag]");
+    if (fl) {
+      const f = fl.dataset.flag, list = state.nutri.flags;
+      state.nutri.flags = list.includes(f) ? list.filter((x) => x !== f) : list.concat(f);
+      save(); renderNutri(); return;
+    }
+    const gl = e.target.closest("[data-golevel]");
+    if (gl) { foodState.q = ""; foodState.group = "all"; foodState.level = gl.dataset.golevel; if (currentTab() === "foods") renderFoods(); else location.hash = "#foods"; return; }
     const ed = e.target.closest("[data-edit]");
     if (ed) { openVisit(ed.dataset.edit); return; }
     const del = e.target.closest("[data-del]");
     if (del) {
       const v = state.visits.find((x) => x.id === del.dataset.del);
       if (v && confirm(`Xoá lần khám ngày ${fmt(parseD(v.date))}?`)) {
-        state.visits = state.visits.filter((x) => x.id !== v.id); save(); toast("Đã xoá lần khám"); render(currentTab());
+        state.visits = state.visits.filter((x) => x.id !== v.id); save(); PhotoDB.del(v.id).catch(() => {}); toast("Đã xoá lần khám"); render(currentTab());
       }
     }
   });
   document.addEventListener("change", (e) => {
+    const sp = e.target.closest("[data-supp]");
+    if (sp) { if (sp.checked) state.supp[sp.dataset.supp] = true; else delete state.supp[sp.dataset.supp]; save(); toast(sp.checked ? "Đã thêm vào danh sách uống hằng ngày" : "Đã bỏ khỏi danh sách"); return; }
+    const tk = e.target.closest("[data-take]");
+    if (tk) {
+      const key = isoOf(today());
+      const day = (state.taken[key] = state.taken[key] || {});
+      if (tk.checked) day[tk.dataset.take] = true; else delete day[tk.dataset.take];
+      const cut = isoOf(today() - 60 * DAY);
+      Object.keys(state.taken).forEach((k) => { if (k < cut) delete state.taken[k]; });
+      save();
+      const card = $("#today-card");
+      if (card) card.innerHTML = todayCardHtml();
+      return;
+    }
     const c = e.target.closest("[data-done]");
     if (!c) return;
     if (c.checked) state.done[c.dataset.done] = true; else delete state.done[c.dataset.done];
