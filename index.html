@@ -241,6 +241,41 @@
     </form>
   </dialog>
 
+  <!-- Hộp thoại: mốc khám tự thêm -->
+  <dialog id="dlg-mine" class="dialog">
+    <form id="form-mine" method="dialog" novalidate>
+      <div class="sheet-head"><span class="grabber" aria-hidden="true"></span><div class="sheet-bar"><button type="button" class="btn icon sheet-btn" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button><h2 id="mine-title">Thêm mốc khám</h2><button type="submit" class="btn icon primary sheet-btn" aria-label="Lưu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div>
+      <label class="field">
+        <span>Tên mốc</span>
+        <input name="title" list="mine-sugg" maxlength="120" autocomplete="off" placeholder="vd: Xét nghiệm NIPT, tiêm cúm, siêu âm 4D…">
+      </label>
+      <datalist id="mine-sugg"></datalist>
+      <div class="chips" id="mine-chips"></div>
+      <div class="field">
+        <span>Ngày và giờ (giờ không bắt buộc)</span>
+        <div class="next-row">
+          <input name="date" type="date" aria-label="Ngày">
+          <input name="time" type="time" aria-label="Giờ">
+        </div>
+        <span class="muted small" id="mine-ga"></span>
+      </div>
+      <label class="field">
+        <span>Nơi khám (không bắt buộc)</span>
+        <input name="place" maxlength="120" placeholder="vd: Bệnh viện Từ Dũ">
+      </label>
+      <label class="field">
+        <span>Ghi chú (không bắt buộc)</span>
+        <textarea name="note" rows="3" maxlength="1000" placeholder="vd: nhịn ăn 8 tiếng trước khi lấy máu, mang theo kết quả cũ"></textarea>
+      </label>
+      <label class="check" id="mine-remind-row"><input type="checkbox" name="remind" checked> Thêm vào Lịch điện thoại sau khi lưu</label>
+      <p class="form-error" id="mine-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn danger" id="mine-del" hidden>Xoá mốc</button>
+        <button type="submit" class="btn primary block">Lưu mốc</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-photo" class="photo-viewer" aria-label="Ảnh giấy khám">
     <button type="button" class="pv-close" id="pv-close" aria-label="Đóng">✕</button>
     <img id="pv-img" alt="Ảnh giấy khám">

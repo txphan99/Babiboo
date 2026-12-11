@@ -12,11 +12,14 @@
   const MOM = { name: "Bùi Mỹ Hạnh", short: "Hạnh", dob: Date.UTC(1999, 9, 10) };
 
   /* ---------------- Lưu trữ ---------------- */
-  function blank() { return { profile: {}, visits: [], done: {}, supp: {}, taken: {}, nutri: { flags: [] } }; }
+  function blank() { return { profile: {}, visits: [], done: {}, supp: {}, taken: {}, nutri: { flags: [] }, mine: [] }; }
   const obj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
   function extras(s) {
     const n = obj(s.nutri);
-    return { supp: obj(s.supp), taken: obj(s.taken), nutri: { flags: Array.isArray(n.flags) ? n.flags.filter((f) => typeof f === "string") : [] } };
+    const str = (x) => (x == null ? "" : String(x));
+    const mine = (Array.isArray(s.mine) ? s.mine : []).filter((m) => m && typeof m === "object" && m.title && m.date)
+      .map((m) => ({ id: str(m.id) || "c" + Math.random().toString(36).slice(2), title: str(m.title), date: str(m.date), time: str(m.time), place: str(m.place), note: str(m.note), done: !!m.done }));
+    return { supp: obj(s.supp), taken: obj(s.taken), nutri: { flags: Array.isArray(n.flags) ? n.flags.filter((f) => typeof f === "string") : [] }, mine };
   }
   function load() {
     try {
@@ -440,21 +443,32 @@
 
     const appt = upcomingAppointment();
     const nexts = nextMilestones(2);
-    const nextItems = [];
+    const nextRows = [];
     if (appt) {
       const v = appt.v;
-      nextItems.push(`<div class="next-item">${dateBadge(appt.t)}<div><b>Lịch hẹn tái khám${v.nextTime ? " · " + esc(v.nextTime) : ""}</b><div class="when">${relDays(Math.round((appt.t - t) / DAY))} · ${gaText(gaDaysAt(appt.t))}${v.place ? " · " + esc(v.place) : ""}</div><button class="btn sm remind-btn" type="button" data-remind="${esc(v.id)}">🔔 Thêm nhắc vào Lịch</button></div></div>`);
+      nextRows.push([appt.t, `<div class="next-item">${dateBadge(appt.t)}<div><b>Lịch hẹn tái khám${v.nextTime ? " · " + esc(v.nextTime) : ""}</b><div class="when">${relDays(Math.round((appt.t - t) / DAY))} · ${gaText(gaDaysAt(appt.t))}${v.place ? " · " + esc(v.place) : ""}</div><button class="btn sm remind-btn" type="button" data-remind="${esc(v.id)}">🔔 Thêm nhắc vào Lịch</button></div></div>`]);
     }
+    const mineNext = upcomingMine(3);
+    mineNext.forEach(({ m, t: at }) => {
+      nextRows.push([at, `<div class="next-item">${dateBadge(at)}<div><b>📌 ${esc(m.title)}${m.time ? " · " + esc(m.time) : ""}</b><div class="when">${relDays(Math.round((at - t) / DAY))}${gaDaysAt(at) >= 0 ? " · " + gaText(gaDaysAt(at)) : ""}${m.place ? " · " + esc(m.place) : ""}</div><button class="btn sm remind-btn" type="button" data-mine-remind="${esc(m.id)}">🔔 Thêm nhắc vào Lịch</button></div></div>`]);
+    });
     nexts.forEach(({ m, st }) => {
       const when = st.key === "now" ? `Đang trong khung, đến hết ${fmt(st.r.end)}` : `Từ ${fmt(st.r.start)} (${st.label})`;
-      nextItems.push(`<div class="next-item">${dateBadge(st.key === "now" ? t : st.r.start)}<div><b>${esc(m.title)}</b>${m.important ? ' <span class="status now">Quan trọng</span>' : ""}<div class="when">Tuần ${fmtWeekRange(m)} · ${when}</div></div></div>`);
+      const at = st.key === "now" ? t : st.r.start;
+      nextRows.push([at, `<div class="next-item">${dateBadge(at)}<div><b>${esc(m.title)}</b>${m.important ? ' <span class="status now">Quan trọng</span>' : ""}<div class="when">Tuần ${fmtWeekRange(m)} · ${when}</div></div></div>`]);
     });
+    const nextItems = nextRows.sort((a, b) => a[0] - b[0]).slice(0, 4).map((r) => r[1]);
 
     const latest = sortedVisits()[0];
     const apptIn = appt ? Math.round((appt.t - t) / DAY) : null;
-    const banner = appt && apptIn <= 3
-      ? `<div class="alert info remind-banner rise"><span class="rb-ic">🔔</span><div><b>${apptIn === 0 ? "Hôm nay" : apptIn === 1 ? "Ngày mai" : `Còn ${apptIn} ngày nữa`} tái khám${appt.v.nextTime ? " lúc " + esc(appt.v.nextTime) : ""}</b><div class="small">${WEEKDAY[new Date(appt.t).getUTCDay()]}, ${fmt(appt.t)}${appt.v.place ? " · " + esc(appt.v.place) : ""}. Nhớ mang sổ khám và kết quả cũ.</div></div></div>`
+    const inDays = (n) => (n === 0 ? "Hôm nay" : n === 1 ? "Ngày mai" : `Còn ${n} ngày nữa`);
+    let banner = appt && apptIn <= 3
+      ? `<div class="alert info remind-banner rise"><span class="rb-ic">🔔</span><div><b>${inDays(apptIn)} tái khám${appt.v.nextTime ? " lúc " + esc(appt.v.nextTime) : ""}</b><div class="small">${WEEKDAY[new Date(appt.t).getUTCDay()]}, ${fmt(appt.t)}${appt.v.place ? " · " + esc(appt.v.place) : ""}. Nhớ mang sổ khám và kết quả cũ.</div></div></div>`
       : "";
+    mineNext.filter((x) => x.t - t <= 3 * DAY).forEach(({ m, t: at }) => {
+      const n = Math.round((at - t) / DAY);
+      banner += `<div class="alert info remind-banner rise"><span class="rb-ic">📌</span><div><b>${inDays(n)}: ${esc(m.title)}${m.time ? " lúc " + esc(m.time) : ""}</b><div class="small">${WEEKDAY[new Date(at).getUTCDay()]}, ${fmt(at)}${m.place ? " · " + esc(m.place) : ""}${m.note ? ". " + esc(m.note) : ""}</div></div></div>`;
+    });
     el.innerHTML = banner + `
       <div class="hero">
         <button class="btn sm hero-edit" type="button" data-action="profile">✏️ Sửa</button>
@@ -601,7 +615,7 @@
       <p class="muted small" style="margin-top:10px">Ngoài lịch định kỳ, hãy đi khám ngay khi: ra máu, đau bụng nhiều, ra nước âm đạo, sốt, đau đầu dữ dội, nhìn mờ, phù mặt tay đột ngột, hoặc thai máy ít hẳn đi.</p>
     </div>`;
 
-    const items = window.MILESTONES.map((m, i) => {
+    const rows = window.MILESTONES.map((m, i) => {
       let st = null, dateTxt = "";
       if (t != null) {
         st = milestoneStatus(m, t);
@@ -609,7 +623,7 @@
       }
       const cls = st ? [st.key, t > st.r.end ? "past" : ""].join(" ") : "";
       const dot = st && st.key === "done" ? "✓" : i + 1;
-      return `<li class="tl-item ${cls}" style="--i:${i}">
+      const html = `<li class="tl-item ${cls}" style="--i:${i}">
         <span class="tl-dot">${dot}</span>
         <div class="tl-card">
           <div class="tl-head">
@@ -624,10 +638,18 @@
           ${t != null ? `<label class="check"><input type="checkbox" data-done="${m.id}" ${state.done[m.id] ? "checked" : ""}> Đã khám mốc này</label>` : ""}
         </div>
       </li>`;
-    }).join("");
+      return { at: t != null ? milestoneRange(m).start : i, html };
+    });
+    const now = today();
+    const mine = mineDated();
+    // Có ngày dự sinh: xếp mốc của bạn xen vào đúng thời điểm; chưa có thì để lên đầu
+    mine.forEach((x, j) => rows.push({ at: t != null ? x.t : -1000 + j, html: mineItemHtml(x, now, j) }));
+    rows.sort((a, b) => a.at - b.at);
+    const items = rows.map((r) => r.html).join("");
 
     return `${freqHtml}
-      <div class="section-title"><h2>🗓️ Các mốc khám quan trọng</h2>${t != null ? `<span class="muted small">Tuổi thai hiện tại: <b>${gaText(days)}</b></span>` : ""}</div>
+      <div class="section-title"><h2>🗓️ Các mốc khám quan trọng</h2><span class="btn-row" style="align-items:center">${t != null ? `<span class="muted small">Tuổi thai hiện tại: <b>${gaText(days)}</b></span>` : ""}<button class="btn primary sm" type="button" data-action="add-mine">+ Thêm mốc của bạn</button></span></div>
+      ${mine.length ? "" : `<p class="mine-empty">Bác sĩ hẹn xét nghiệm, tiêm phòng hay siêu âm vào ngày cụ thể? Bấm <b>+ Thêm mốc của bạn</b> để ghi lại và được nhắc.</p>`}
       <ol class="timeline">${items}</ol>
       <p class="muted small">Lịch tham khảo theo thực hành phổ biến tại các bệnh viện sản ở Việt Nam. Bác sĩ có thể thay đổi tuỳ tình trạng của bạn.</p>`;
   }
@@ -1318,6 +1340,7 @@
     const evs = window.MILESTONES.map((m) => ({ m, st: milestoneStatus(m, t) }))
       .filter(({ st }) => st.key === "soon" || st.key === "now")
       .map(({ m, st }) => ({ uid: `${m.id}-${icsDay(lmp())}`, t: Math.max(st.r.start, t + DAY), title: `🤰 ${m.title} (tuần ${fmtWeekRange(m)})`, desc: m.items.join("\n") + `\nKhung thời gian: ${fmt(st.r.start)} – ${fmt(st.r.end)}` }));
+    upcomingMine(50).forEach(({ m }) => evs.push(mineEvent(m)));
     const appt = upcomingAppointment();
     if (appt) evs.unshift({ uid: "visit-" + appt.v.id, t: appt.t, time: appt.v.nextTime, title: "🤰 Tái khám thai", place: appt.v.place, desc: "Mang theo sổ khám thai và kết quả cũ." });
     if (!evs.length) { toast("Không còn mốc khám nào phía trước"); return; }
@@ -1433,6 +1456,120 @@
   dlgPhoto.addEventListener("click", (e) => { if (e.target === dlgPhoto) dlgPhoto.close(); });
   dlgPhoto.addEventListener("close", () => { pvOwned.forEach((u) => URL.revokeObjectURL(u)); pvOwned = []; });
 
+
+  /* ---------- Mốc khám tự thêm ---------- */
+  const MINE_SUGG = ["Xét nghiệm NIPT", "Double test", "Triple test", "Siêu âm 4D", "Siêu âm hình thái học", "Nghiệm pháp dung nạp glucose (OGTT)", "Xét nghiệm máu", "Xét nghiệm nước tiểu", "Tiêm phòng cúm", "Tiêm uốn ván", "Tiêm ho gà (Tdap)", "Đo monitor tim thai (NST)", "Khám răng", "Lớp học tiền sản", "Tái khám"];
+  const MINE_CHIPS = ["Xét nghiệm NIPT", "Siêu âm 4D", "Tiêm phòng cúm", "Xét nghiệm máu", "Lớp học tiền sản"];
+  function mineDated() {
+    return state.mine.map((m) => ({ m, t: parseD(m.date) })).filter((x) => x.t != null)
+      .sort((a, b) => a.t - b.t || String(a.m.time || "").localeCompare(String(b.m.time || "")));
+  }
+  function upcomingMine(n) { const t = today(); return mineDated().filter((x) => x.t >= t && !x.m.done).slice(0, n); }
+  function mineStatus(m, at, t) {
+    if (m.done) return { key: "done", label: "Đã khám" };
+    if (at < t) return { key: "missed", label: "Đã qua" };
+    if (at === t) return { key: "now", label: "Hôm nay" };
+    return { key: "soon", label: relDays(Math.round((at - t) / DAY)) };
+  }
+  function mineItemHtml({ m, t: at }, t, i) {
+    const st = mineStatus(m, at, t);
+    const ga = gaDaysAt(at);
+    const when = [`${WEEKDAY[new Date(at).getUTCDay()]}, ${fmt(at)}`, m.time ? esc(m.time) : "", m.place ? esc(m.place) : ""].filter(Boolean).join(" · ");
+    const canRemind = !m.done && at >= t;
+    return `<li class="tl-item mine ${st.key} ${at < t ? "past" : ""}" style="--i:${i}">
+        <span class="tl-dot">${m.done ? "✓" : "📌"}</span>
+        <div class="tl-card">
+          <div class="tl-head">
+            <div>
+              <div class="tl-week">${ga != null && ga >= 0 && ga <= 320 ? gaText(ga) + " · " : ""}Mốc của bạn</div>
+              <h3>${esc(m.title)}</h3>
+              <div class="tl-date">${when}</div>
+            </div>
+            <span class="status ${st.key}">${esc(st.label)}</span>
+          </div>
+          ${m.note ? `<p class="tl-note">${esc(m.note)}</p>` : ""}
+          <div class="tl-actions">
+            <label class="check"><input type="checkbox" data-mine-done="${esc(m.id)}" ${m.done ? "checked" : ""}> Đã khám</label>
+            <span class="btn-row">
+              ${canRemind ? `<button class="btn sm" type="button" data-mine-remind="${esc(m.id)}" aria-label="Thêm nhắc vào Lịch">🔔 Nhắc</button>` : ""}
+              <button class="btn sm" type="button" data-mine-edit="${esc(m.id)}">✏️ Sửa</button>
+            </span>
+          </div>
+        </div>
+      </li>`;
+  }
+  function mineEvent(m) {
+    return { uid: "mine-" + m.id, t: parseD(m.date), time: m.time, title: "🤰 " + m.title, place: m.place, desc: m.note || "Mốc khám thai bạn tự thêm trong Babiboo." };
+  }
+  function remindMine(id) {
+    const m = state.mine.find((x) => x.id === id);
+    if (!m || parseD(m.date) == null) { toast("Mốc này chưa có ngày"); return; }
+    openIcs([mineEvent(m)], `moc-kham-${m.date}.ics`);
+  }
+
+  const dlgMine = $("#dlg-mine");
+  const formMine = $("#form-mine");
+  let editingMine = null;
+  $("#mine-sugg").innerHTML = [...new Set(MINE_SUGG.concat(window.MILESTONES.map((m) => m.title)))].map((s) => `<option value="${esc(s)}">`).join("");
+  $("#mine-chips").innerHTML = MINE_CHIPS.map((s) => `<button type="button" class="chip" data-mine-chip="${esc(s)}">${esc(s)}</button>`).join("");
+  $("#mine-chips").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-mine-chip]");
+    if (!c) return;
+    formMine.title.value = c.dataset.mineChip;
+    formMine.date.focus();
+  });
+  function syncMineGa() {
+    const d = parseD(formMine.date.value);
+    const ga = d == null ? null : gaDaysAt(d);
+    $("#mine-ga").textContent = ga != null && ga >= 0 && ga <= 320 ? `Lúc đó thai được ${gaText(ga)}.` : "";
+  }
+  formMine.date.addEventListener("input", syncMineGa);
+  function openMine(id) {
+    const m = id ? state.mine.find((x) => x.id === id) : null;
+    editingMine = m ? m.id : null;
+    $("#mine-title").textContent = m ? "Sửa mốc khám" : "Thêm mốc khám";
+    ["title", "date", "time", "place", "note"].forEach((k) => { formMine[k].value = m && m[k] ? m[k] : ""; });
+    formMine.remind.checked = !m;
+    $("#mine-remind-row").hidden = false;
+    $("#mine-del").hidden = !m;
+    $("#mine-chips").hidden = !!m;
+    $("#mine-error").hidden = true;
+    syncMineGa();
+    dlgMine.showModal();
+  }
+  formMine.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("#mine-error");
+    const title = formMine.title.value.trim();
+    const date = formMine.date.value;
+    if (!title) { err.textContent = "Nhập tên mốc khám."; err.hidden = false; formMine.title.focus(); return; }
+    if (parseD(date) == null) { err.textContent = "Chọn ngày cho mốc này."; err.hidden = false; formMine.date.focus(); return; }
+    const old = editingMine ? state.mine.find((x) => x.id === editingMine) : null;
+    const m = {
+      id: old ? old.id : "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title, date,
+      time: formMine.time.value || "",
+      place: formMine.place.value.trim(),
+      note: formMine.note.value.trim(),
+      done: old ? !!old.done : false,
+    };
+    if (old) state.mine[state.mine.indexOf(old)] = m; else state.mine.push(m);
+    save();
+    closeSheet(dlgMine);
+    toast(old ? "Đã sửa mốc khám" : "Đã thêm mốc khám");
+    render(currentTab());
+    if (formMine.remind.checked && parseD(date) >= today()) setTimeout(() => remindMine(m.id), 450);
+  });
+  $("#mine-del").addEventListener("click", () => {
+    const m = state.mine.find((x) => x.id === editingMine);
+    if (!m || !confirm(`Xoá mốc “${m.title}”?`)) return;
+    state.mine = state.mine.filter((x) => x !== m);
+    save();
+    closeSheet(dlgMine);
+    toast("Đã xoá mốc khám");
+    render(currentTab());
+  });
+
   /* ---------- Sự kiện chung ---------- */
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-action]");
@@ -1443,6 +1580,7 @@
       else if (act === "export") exportData();
       else if (act === "import") $("#import-file").click();
       else if (act === "remind-all") remindAll();
+      else if (act === "add-mine") openMine();
       else if (act === "reset") {
         if (confirm("Xoá toàn bộ thông tin thai kỳ, lịch khám đã đánh dấu và sổ khám trên máy này? Không thể hoàn tác.")) {
           state = blank(); save(); viewWeek = null; PhotoDB.clear().catch(() => {}); toast("Đã xoá dữ liệu"); render(currentTab());
@@ -1463,6 +1601,10 @@
     }
     const q = e.target.closest("[data-quick]");
     if (q) { goSearch(q.dataset.quick); return; }
+    const me = e.target.closest("[data-mine-edit]");
+    if (me) { openMine(me.dataset.mineEdit); return; }
+    const mr = e.target.closest("[data-mine-remind]");
+    if (mr) { remindMine(mr.dataset.mineRemind); return; }
     const rm = e.target.closest("[data-remind]");
     if (rm) { remindVisit(rm.dataset.remind); return; }
     const ph = e.target.closest("[data-photos]");
@@ -1502,6 +1644,12 @@
       save();
       const card = $("#today-card");
       if (card) card.innerHTML = todayCardHtml();
+      return;
+    }
+    const md = e.target.closest("[data-mine-done]");
+    if (md) {
+      const m = state.mine.find((x) => x.id === md.dataset.mineDone);
+      if (m) { m.done = md.checked; save(); renderSchedule(); }
       return;
     }
     const c = e.target.closest("[data-done]");
