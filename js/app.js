@@ -10,6 +10,7 @@
   const FULL_TERM = 280;
   /* Thông tin mẹ cố định */
   const MOM = { name: "Bùi Mỹ Hạnh", short: "Hạnh", dob: Date.UTC(1999, 9, 10) };
+  const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 
   /* ---------------- Lưu trữ ---------------- */
   function blank() { return { profile: {}, visits: [], done: {}, supp: {}, taken: {}, nutri: { flags: [] }, mine: [] }; }
@@ -789,6 +790,7 @@
       <div class="card" style="margin-top:20px">
         <div class="card-title"><h3>💾 Sao lưu dữ liệu</h3></div>
         <p class="muted small">Dữ liệu chỉ nằm trên trình duyệt này. Hãy xuất file để sao lưu hoặc chuyển sang máy khác.</p>
+        <p class="muted small" style="margin-top:6px">📱 Trên iPhone, <b>Babiboo ngoài màn hình chính</b> và <b>Babiboo mở trong Safari</b> lưu dữ liệu riêng${standalone ? " — bạn đang dùng bản ngoài màn hình chính" : " — bạn đang dùng bản trong trình duyệt"}. Muốn chuyển: bấm <b>Xuất file</b> → “Lưu vào Tệp” ở bên này, rồi <b>Nhập file</b> ở bên kia.</p>
         <div class="btn-row" style="margin-top:10px">
           <button class="btn sm" type="button" data-action="export">⬇️ Xuất file</button>
           <button class="btn sm" type="button" data-action="import">⬆️ Nhập file</button>
@@ -1158,11 +1160,21 @@
   }
 
   /* ---------- Xuất / nhập ---------- */
-  function exportData() {
-    const blob = new Blob([JSON.stringify({ app: "babiboo", version: 1, exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: "application/json" });
+  async function exportData() {
+    const json = JSON.stringify({ app: "babiboo", version: 1, exportedAt: new Date().toISOString(), ...state }, null, 2);
+    const name = `babiboo-${isoOf(today())}.json`;
+    const blob = new Blob([json], { type: "application/json" });
+    try {
+      const file = new File([json], name, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|iPod|Android/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? " iPad" : ""))) {
+        await navigator.share({ files: [file], title: "Babiboo – sao lưu" });
+        toast("Đã xuất file — chọn “Lưu vào Tệp” để giữ lại");
+        return;
+      }
+    } catch (e) { if (e && e.name === "AbortError") return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `babiboo-${isoOf(today())}.json`;
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -1597,6 +1609,34 @@
     toast("Đã xoá mốc khám");
     render(currentTab());
   });
+
+
+  /* ---------- Tự cập nhật: app ngoài màn hình chính (iPhone) hay giữ bản cũ ---------- */
+  const APP_V = ($('meta[name="app-version"]') || {}).content || "";
+  (() => {
+    const v = $("#app-ver");
+    if (v && APP_V) v.textContent = `· bản ${APP_V.slice(6, 8)}/${APP_V.slice(4, 6)}${APP_V.slice(8)}`;
+  })();
+  let lastCheck = 0;
+  async function checkUpdate() {
+    if (!APP_V || Date.now() - lastCheck < 60000 || !/^https?:/.test(location.protocol)) return;
+    lastCheck = Date.now();
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const { v } = await r.json();
+      if (!v || v === APP_V) return;
+      // Tránh tải lại liên tục nếu máy vẫn trả bản cũ
+      if (sessionStorage.getItem("babiboo:upd") === v) return;
+      sessionStorage.setItem("babiboo:upd", v);
+      // Đang mở bảng nhập liệu thì không tải lại, chờ lần sau
+      if ($$("dialog[open]").length) { lastCheck = 0; sessionStorage.removeItem("babiboo:upd"); return; }
+      location.replace(location.pathname + "?v=" + v + location.hash);
+    } catch (e) { /* không có mạng: dùng bản hiện tại */ }
+  }
+  checkUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkUpdate(); });
 
   /* ---------- Sự kiện chung ---------- */
   document.addEventListener("click", (e) => {

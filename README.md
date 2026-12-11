@@ -18,6 +18,10 @@ Trang web tĩnh (HTML/CSS/JS thuần, không cần build) dành cho bà bầu:
 
 Dữ liệu cá nhân chỉ lưu trong `localStorage` của trình duyệt, không gửi đi đâu.
 
+**Cập nhật phiên bản:** mỗi lần sửa code, đổi số phiên bản ở 3 chỗ cho khớp nhau: thẻ `<meta name="app-version">` và các đuôi `?v=` trong `index.html`, cùng file `version.json`. App (kể cả bản thêm vào màn hình chính iPhone) tự kiểm tra `version.json` mỗi khi mở lại và tự tải bản mới.
+
+Trên iPhone, bản thêm vào màn hình chính và bản mở trong Safari lưu dữ liệu riêng; dùng **Xuất file / Nhập file** ở tab Sổ khám để chuyển qua lại.
+
 ## Chạy thử trên máy
 
 Mở thẳng `index.html`, hoặc chạy một server tĩnh bất kỳ:
