@@ -18,7 +18,7 @@
     const n = obj(s.nutri);
     const str = (x) => (x == null ? "" : String(x));
     const mine = (Array.isArray(s.mine) ? s.mine : []).filter((m) => m && typeof m === "object" && m.title && m.date)
-      .map((m) => ({ id: str(m.id) || "c" + Math.random().toString(36).slice(2), title: str(m.title), date: str(m.date), time: str(m.time), place: str(m.place), note: str(m.note), done: !!m.done }));
+      .map((m) => ({ id: str(m.id) || "c" + Math.random().toString(36).slice(2), title: str(m.title), date: str(m.date), time: str(m.time), place: str(m.place), note: str(m.note), done: !!m.done, ref: str(m.ref) }));
     return { supp: obj(s.supp), taken: obj(s.taken), nutri: { flags: Array.isArray(n.flags) ? n.flags.filter((f) => typeof f === "string") : [] }, mine };
   }
   function load() {
@@ -397,7 +397,8 @@
   }
   function nextMilestones(n) {
     const t = today();
-    return window.MILESTONES.map((m) => ({ m, st: milestoneStatus(m, t) })).filter((x) => x.st.key === "now" || x.st.key === "soon").slice(0, n);
+    const booked = bookedRefs();
+    return window.MILESTONES.filter((m) => !booked.has(m.id)).map((m) => ({ m, st: milestoneStatus(m, t) })).filter((x) => x.st.key === "now" || x.st.key === "soon").slice(0, n);
   }
   function sortedVisits() { return state.visits.slice().sort((a, b) => (parseD(b.date) || 0) - (parseD(a.date) || 0)); }
 
@@ -621,7 +622,20 @@
         st = milestoneStatus(m, t);
         dateTxt = `${fmt(st.r.start)} – ${fmt(st.r.end)}`;
       }
-      const cls = st ? [st.key, t > st.r.end ? "past" : ""].join(" ") : "";
+      const bk = state.mine.find((x) => x.ref === m.id);
+      const bt = bk ? parseD(bk.date) : null;
+      const isDone = !!state.done[m.id];
+      if (bt != null && !isDone) {
+        const n = Math.round((bt - today()) / DAY);
+        if (n >= 0) st = { ...(st || {}), key: n === 0 ? "now" : st && st.key === "now" ? "now" : "soon", label: n === 0 ? "Hôm nay" : "Đã hẹn · " + relDays(n), r: st ? st.r : null };
+      }
+      const bookHtml = bt != null
+        ? `<div class="tl-booked">📌 Đã hẹn: <b>${WEEKDAY[new Date(bt).getUTCDay()]}, ${fmt(bt)}${bk.time ? " · " + esc(bk.time) : ""}</b>${bk.place ? " · " + esc(bk.place) : ""}${bk.note ? `<div class="small">${esc(bk.note)}</div>` : ""}</div>`
+        : "";
+      const bookBtns = bt != null
+        ? `${!isDone && bt >= today() ? `<button class="btn sm" type="button" data-mine-remind="${esc(bk.id)}">🔔 Nhắc</button>` : ""}<button class="btn sm" type="button" data-mine-edit="${esc(bk.id)}">✏️ Sửa lịch hẹn</button>`
+        : `<button class="btn sm" type="button" data-book="${m.id}">📅 Đặt ngày hẹn</button>`;
+      const cls = st ? [st.key, st.r && t > st.r.end ? "past" : ""].join(" ") : "";
       const dot = st && st.key === "done" ? "✓" : i + 1;
       const html = `<li class="tl-item ${cls}" style="--i:${i}">
         <span class="tl-dot">${dot}</span>
@@ -634,14 +648,18 @@
             </div>
             ${st ? `<span class="status ${st.key}">${esc(st.label)}</span>` : ""}
           </div>
+          ${bookHtml}
           <ul>${m.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-          ${t != null ? `<label class="check"><input type="checkbox" data-done="${m.id}" ${state.done[m.id] ? "checked" : ""}> Đã khám mốc này</label>` : ""}
+          <div class="tl-actions">
+            ${t != null ? `<label class="check"><input type="checkbox" data-done="${m.id}" ${isDone ? "checked" : ""}> Đã khám mốc này</label>` : "<span></span>"}
+            <span class="btn-row">${bookBtns}</span>
+          </div>
         </div>
       </li>`;
       return { at: t != null ? milestoneRange(m).start : i, html };
     });
     const now = today();
-    const mine = mineDated();
+    const mine = mineDated().filter((x) => !x.m.ref);
     // Có ngày dự sinh: xếp mốc của bạn xen vào đúng thời điểm; chưa có thì để lên đầu
     mine.forEach((x, j) => rows.push({ at: t != null ? x.t : -1000 + j, html: mineItemHtml(x, now, j) }));
     rows.sort((a, b) => a.at - b.at);
@@ -649,7 +667,7 @@
 
     return `${freqHtml}
       <div class="section-title"><h2>🗓️ Các mốc khám quan trọng</h2><span class="btn-row" style="align-items:center">${t != null ? `<span class="muted small">Tuổi thai hiện tại: <b>${gaText(days)}</b></span>` : ""}<button class="btn primary sm" type="button" data-action="add-mine">+ Thêm mốc của bạn</button></span></div>
-      ${mine.length ? "" : `<p class="mine-empty">Bác sĩ hẹn xét nghiệm, tiêm phòng hay siêu âm vào ngày cụ thể? Bấm <b>+ Thêm mốc của bạn</b> để ghi lại và được nhắc.</p>`}
+      ${state.mine.length ? "" : `<p class="mine-empty">Bác sĩ hẹn ngày cụ thể? Bấm <b>📅 Đặt ngày hẹn</b> trên mốc tương ứng để sửa ngày, giờ, nơi khám — hoặc <b>+ Thêm mốc của bạn</b> cho xét nghiệm, tiêm phòng khác.</p>`}
       <ol class="timeline">${items}</ol>
       <p class="muted small">Lịch tham khảo theo thực hành phổ biến tại các bệnh viện sản ở Việt Nam. Bác sĩ có thể thay đổi tuỳ tình trạng của bạn.</p>`;
   }
@@ -1337,7 +1355,8 @@
   function remindAll() {
     if (lmp() == null) { toast("Cần nhập ngày dự sinh trước"); return; }
     const t = today();
-    const evs = window.MILESTONES.map((m) => ({ m, st: milestoneStatus(m, t) }))
+    const booked = bookedRefs();
+    const evs = window.MILESTONES.filter((m) => !booked.has(m.id)).map((m) => ({ m, st: milestoneStatus(m, t) }))
       .filter(({ st }) => st.key === "soon" || st.key === "now")
       .map(({ m, st }) => ({ uid: `${m.id}-${icsDay(lmp())}`, t: Math.max(st.r.start, t + DAY), title: `🤰 ${m.title} (tuần ${fmtWeekRange(m)})`, desc: m.items.join("\n") + `\nKhung thời gian: ${fmt(st.r.start)} – ${fmt(st.r.end)}` }));
     upcomingMine(50).forEach(({ m }) => evs.push(mineEvent(m)));
@@ -1464,7 +1483,8 @@
     return state.mine.map((m) => ({ m, t: parseD(m.date) })).filter((x) => x.t != null)
       .sort((a, b) => a.t - b.t || String(a.m.time || "").localeCompare(String(b.m.time || "")));
   }
-  function upcomingMine(n) { const t = today(); return mineDated().filter((x) => x.t >= t && !x.m.done).slice(0, n); }
+  function upcomingMine(n) { const t = today(); return mineDated().filter((x) => x.t >= t && !x.m.done && !(x.m.ref && state.done[x.m.ref])).slice(0, n); }
+  function bookedRefs() { return new Set(upcomingMine(99).map((x) => x.m.ref).filter(Boolean)); }
   function mineStatus(m, at, t) {
     if (m.done) return { key: "done", label: "Đã khám" };
     if (at < t) return { key: "missed", label: "Đã qua" };
@@ -1521,18 +1541,25 @@
   function syncMineGa() {
     const d = parseD(formMine.date.value);
     const ga = d == null ? null : gaDaysAt(d);
-    $("#mine-ga").textContent = ga != null && ga >= 0 && ga <= 320 ? `Lúc đó thai được ${gaText(ga)}.` : "";
+    const base = editingRef ? window.MILESTONES.find((x) => x.id === editingRef) : null;
+    const win = base && lmp() != null ? ` Khung khuyến nghị: ${fmt(milestoneRange(base).start)} – ${fmt(milestoneRange(base).end)}.` : "";
+    $("#mine-ga").textContent = (ga != null && ga >= 0 && ga <= 320 ? `Lúc đó thai được ${gaText(ga)}.` : "") + win;
   }
   formMine.date.addEventListener("input", syncMineGa);
-  function openMine(id) {
+  let editingRef = "";
+  function openMine(id, ref) {
     const m = id ? state.mine.find((x) => x.id === id) : null;
     editingMine = m ? m.id : null;
-    $("#mine-title").textContent = m ? "Sửa mốc khám" : "Thêm mốc khám";
+    editingRef = m ? m.ref || "" : ref || "";
+    const base = editingRef ? window.MILESTONES.find((x) => x.id === editingRef) : null;
+    $("#mine-title").textContent = base ? (m ? "Sửa lịch hẹn" : "Đặt ngày hẹn") : m ? "Sửa mốc khám" : "Thêm mốc khám";
     ["title", "date", "time", "place", "note"].forEach((k) => { formMine[k].value = m && m[k] ? m[k] : ""; });
+    if (!m && base) formMine.title.value = base.title;
     formMine.remind.checked = !m;
     $("#mine-remind-row").hidden = false;
     $("#mine-del").hidden = !m;
-    $("#mine-chips").hidden = !!m;
+    $("#mine-del").textContent = base ? "Xoá lịch hẹn" : "Xoá mốc";
+    $("#mine-chips").hidden = !!(m || base);
     $("#mine-error").hidden = true;
     syncMineGa();
     dlgMine.showModal();
@@ -1552,6 +1579,7 @@
       place: formMine.place.value.trim(),
       note: formMine.note.value.trim(),
       done: old ? !!old.done : false,
+      ref: editingRef,
     };
     if (old) state.mine[state.mine.indexOf(old)] = m; else state.mine.push(m);
     save();
@@ -1601,6 +1629,8 @@
     }
     const q = e.target.closest("[data-quick]");
     if (q) { goSearch(q.dataset.quick); return; }
+    const bkb = e.target.closest("[data-book]");
+    if (bkb) { openMine(null, bkb.dataset.book); return; }
     const me = e.target.closest("[data-mine-edit]");
     if (me) { openMine(me.dataset.mineEdit); return; }
     const mr = e.target.closest("[data-mine-remind]");
